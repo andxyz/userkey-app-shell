@@ -103,6 +103,8 @@ fonts and other terminal settings from your Ghostty config.
 
 ## Licenses
 
+userkey-app-shell uses the MIT license. The text is in `LICENSE`.
+
 The files in `themes/ghostty` come from
 [iTerm2-Color-Schemes](https://github.com/mbadolato/iTerm2-Color-Schemes). Their license is
 in `themes/LICENSE`.

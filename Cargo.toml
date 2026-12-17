@@ -4,6 +4,7 @@ version = "0.1.0"
 edition = "2024"
 rust-version = "1.100"
 description = "Run any terminal program as its own macOS app"
+license = "MIT"
 publish = false
 
 [dependencies]

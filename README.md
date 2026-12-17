@@ -1,7 +1,7 @@
-# app-shell
+# userkey-app-shell
 
-app-shell runs a terminal program as its own macOS app. Each app has its own name, Dock
-icon and theme.
+userkey-app-shell runs a terminal program as its own macOS app. Each app has its own name,
+Dock icon and theme.
 
 [GPUI](https://gpui.rs) draws the window and [libghostty](https://ghostty.org) draws the
 terminal. You do not need Ghostty.app.
@@ -9,7 +9,7 @@ terminal. You do not need Ghostty.app.
 All apps use the same binary. A small TOML file sets the program to run and the name of
 the app.
 
-## Build htop.app
+## Build Htop AppShell
 
 Install these first:
 
@@ -25,8 +25,8 @@ mise exec -- cargo run --release -- bundle apps/htop.toml --install
 ```
 
 `mise install` gets the versions of Rust and Zig that this repo uses. `bundle` writes
-`dist/htop.app`, and `--install` copies it to `~/Applications`. The first build takes a few
-minutes because it compiles libghostty.
+`dist/Htop AppShell.app`, and `--install` copies it to `~/Applications`. The first build
+takes a few minutes because it compiles libghostty.
 
 ## Make another app
 
@@ -34,8 +34,8 @@ minutes because it compiles libghostty.
 2. Change the values:
 
    ```toml
-   name = "lazygit"
-   bundle_id = "local.app-shell.lazygit"
+   name = "Lazygit"
+   bundle_id = "local.userkey-app-shell.lazygit"
    command = "lazygit"
    path = ["/opt/homebrew/bin"]
    cwd = "~/code"
@@ -46,7 +46,7 @@ minutes because it compiles libghostty.
 
 | Key | Meaning |
 |---|---|
-| `name` | The name in the Dock, the menu bar and Finder. Required |
+| `name` | The name in the Dock, the menu bar and Finder, without the postfix. `Htop` becomes `Htop AppShell`. Required |
 | `bundle_id` | A unique ID for the app. Required |
 | `command` | The command to run. `/bin/sh` runs it, so arguments and `~` work. Required |
 | `path` | Directories to add to `PATH`. Finder does not give an app the `PATH` of your shell |
@@ -85,7 +85,7 @@ opens:
 The app uses the first of these that is set:
 
 1. The theme that you kept in the panel. The app saves it in
-   `~/.config/app-shell/<bundle_id>.toml`.
+   `~/.config/userkey-app-shell/<bundle_id>.toml`.
 2. `theme` in the TOML file of the app
 3. `theme` in your Ghostty config
 4. Ghostty's default colors

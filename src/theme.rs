@@ -74,7 +74,9 @@ impl Themes {
             .get_file(name)
             .and_then(|file| file.contents_utf8())
             .map(str::to_owned)
-            .with_context(|| format!("no theme named {name:?}; run `app-shell themes` for a list"))
+            .with_context(|| {
+                format!("no theme named {name:?}; run `userkey-app-shell themes` for a list")
+            })
     }
 
     fn user_dir(&self) -> PathBuf {
@@ -105,7 +107,7 @@ impl Themes {
         for name in choices.iter().flatten() {
             match self.load(name, dark) {
                 Ok(theme) => return theme,
-                Err(error) => eprintln!("app-shell: {error:#}"),
+                Err(error) => eprintln!("userkey-app-shell: {error:#}"),
             }
         }
         self.ghostty_config_theme(dark)
@@ -127,7 +129,7 @@ impl Themes {
         let mut theme = match name.map(|name| self.load(name, dark)) {
             Some(Ok(theme)) => theme,
             Some(Err(error)) => {
-                eprintln!("app-shell: in the Ghostty config: {error:#}");
+                eprintln!("userkey-app-shell: in the Ghostty config: {error:#}");
                 GHOSTTY_DEFAULT
             }
             None => GHOSTTY_DEFAULT,

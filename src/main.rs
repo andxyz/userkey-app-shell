@@ -14,15 +14,15 @@ use config::AppConfig;
 
 const USAGE: &str = "\
 Usage:
-  app-shell bundle <app.toml> [--install]   Build dist/<name>.app; --install copies it to ~/Applications
-  app-shell run <app.toml>                  Open the app without bundling it
-  app-shell themes                          List the theme names";
+  userkey-app-shell bundle <app.toml> [--install]   Build dist/<name> AppShell.app; --install copies it to ~/Applications
+  userkey-app-shell run <app.toml>                  Open the app without bundling it
+  userkey-app-shell themes                          List the theme names";
 
 fn main() -> ExitCode {
     match run() {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
-            eprintln!("app-shell: {error:#}");
+            eprintln!("userkey-app-shell: {error:#}");
             ExitCode::FAILURE
         }
     }

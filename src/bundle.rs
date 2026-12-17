@@ -44,7 +44,7 @@ fn build(config_path: &Path, output: &Path) -> Result<PathBuf> {
         eprintln!("warning: {program:?} was not found; check `command` and `path`");
     }
 
-    let bundle = output.join(format!("{}.app", app.name));
+    let bundle = output.join(format!("{}.app", app.app_name()));
     clear(&bundle, &app.bundle_id)?;
     let contents = bundle.join("Contents");
     let (macos, resources) = (contents.join("MacOS"), contents.join("Resources"));
@@ -53,7 +53,8 @@ fn build(config_path: &Path, output: &Path) -> Result<PathBuf> {
 
     let plist = info_plist(&app)?; // written first, so `clear` accepts a half-built bundle
     Value::Dictionary(plist).to_file_xml(contents.join("Info.plist"))?;
-    fs::copy(std::env::current_exe()?, macos.join(&app.name)).context("copy the executable")?;
+    fs::copy(std::env::current_exe()?, macos.join(app.app_name()))
+        .context("copy the executable")?;
     fs::copy(config_path, resources.join(CONFIG_FILE))?;
     if let Some(icon) = &app.icon {
         let source = config_path.parent().unwrap_or(Path::new("")).join(icon);
@@ -66,14 +67,15 @@ fn build(config_path: &Path, output: &Path) -> Result<PathBuf> {
 }
 
 fn info_plist(app: &AppConfig) -> Result<Dictionary> {
+    let name = app.app_name();
     let mut plist = Dictionary::new();
     for (key, value) in [
         ("CFBundleDevelopmentRegion", "en"),
-        ("CFBundleDisplayName", &app.name),
-        ("CFBundleExecutable", &app.name),
+        ("CFBundleDisplayName", &name),
+        ("CFBundleExecutable", &name),
         ("CFBundleIdentifier", &app.bundle_id),
         ("CFBundleInfoDictionaryVersion", "6.0"),
-        ("CFBundleName", &app.name),
+        ("CFBundleName", &name),
         ("CFBundlePackageType", "APPL"),
         ("CFBundleShortVersionString", &app.version),
         ("CFBundleVersion", &app.version),
@@ -222,11 +224,11 @@ mod tests {
 
         let plist = Value::from_file(bundle.join("Contents/Info.plist")).unwrap();
         let plist = plist.as_dictionary().unwrap();
-        assert_eq!(plist["CFBundleName"].as_string(), Some("A & <B>"));
+        assert_eq!(plist["CFBundleName"].as_string(), Some("A & <B> AppShell"));
         assert_eq!(plist["CFBundleVersion"].as_string(), Some("7"));
         assert_eq!(plist["LSUIElement"].as_boolean(), Some(true));
         assert_eq!(plist["X"].as_array().unwrap().len(), 2);
-        assert!(bundle.join("Contents/MacOS/A & <B>").is_file());
+        assert!(bundle.join("Contents/MacOS/A & <B> AppShell").is_file());
         assert!(
             bundle
                 .join("Contents/Resources")
@@ -251,7 +253,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let theme = write(dir.path(), &format!("{APP}theme = 'No Such Theme'\n"));
         assert!(build(&theme, dir.path()).is_err());
-        assert!(!dir.path().join("A & <B>.app").exists());
+        assert!(!dir.path().join("A & <B> AppShell.app").exists());
 
         let app = AppConfig::parse(&APP.replace("'true'", "'no-such-program -x'")).unwrap();
         assert_eq!(missing_program(&app), Some("no-such-program"));

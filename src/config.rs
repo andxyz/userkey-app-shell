@@ -82,6 +82,10 @@ impl AppConfig {
         Ok(config)
     }
 
+    pub fn app_name(&self) -> String {
+        format!("{} AppShell", self.name)
+    }
+
     pub fn search_path(&self) -> String {
         let inherited =
             std::env::var("PATH").unwrap_or_else(|_| "/usr/bin:/bin:/usr/sbin:/sbin".into());
@@ -137,7 +141,8 @@ pub struct Saved {
 
 impl Saved {
     fn path(dir: &Path, bundle_id: &str) -> PathBuf {
-        dir.join("app-shell").join(format!("{bundle_id}.toml"))
+        dir.join("userkey-app-shell")
+            .join(format!("{bundle_id}.toml"))
     }
 
     pub fn load(dir: &Path, bundle_id: &str) -> Self {
@@ -159,11 +164,13 @@ impl Saved {
 mod tests {
     use super::*;
 
-    const MINIMAL: &str = "name = 'htop'\nbundle_id = 'local.app-shell.htop'\ncommand = 'htop'\n";
+    const MINIMAL: &str =
+        "name = 'htop'\nbundle_id = 'local.userkey-app-shell.htop'\ncommand = 'htop'\n";
 
     #[test]
     fn optional_keys_have_defaults() {
         let config = AppConfig::parse(MINIMAL).unwrap();
+        assert_eq!(config.app_name(), "htop AppShell");
         assert_eq!(config.version, "1.0.0");
         assert_eq!(config.working_directory(), home());
         assert_eq!((config.width, config.height), (1000.0, 700.0));
@@ -176,8 +183,8 @@ mod tests {
             ("name = 'htop'", "name = ''"),
             ("name = 'htop'", "name = '../htop'"),
             ("name = 'htop'", "name = '.htop'"),
-            ("local.app-shell.htop", "../htop"),
-            ("local.app-shell.htop", "a b"),
+            ("local.userkey-app-shell.htop", "../htop"),
+            ("local.userkey-app-shell.htop", "a b"),
             ("command = 'htop'", "command = ' '"),
             ("command = 'htop'", "command = 'htop'\ncomand = 'typo'"),
         ] {

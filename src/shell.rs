@@ -20,7 +20,7 @@ mod terminal {
 }
 use terminal::Terminal;
 
-actions!(app_shell, [Quit, Hide, CloseWindow, SwitchTheme]);
+actions!(userkey_app_shell, [Quit, Hide, CloseWindow, SwitchTheme]);
 
 const TITLE_BAR: f32 = 28.0; // the macOS standard
 const EXIT_POLL: Duration = Duration::from_millis(200); // the terminal has no exit event
@@ -37,11 +37,12 @@ pub fn run(app: AppConfig) {
             ]);
             cx.on_action(|_: &Quit, cx| cx.quit());
             cx.on_action(|_: &Hide, cx| cx.hide());
+            let name = app.app_name();
             cx.set_menus([
-                Menu::new(app.name.clone()).items([
-                    MenuItem::action(format!("Hide {}", app.name), Hide),
+                Menu::new(name.clone()).items([
+                    MenuItem::action(format!("Hide {name}"), Hide),
                     MenuItem::separator(),
-                    MenuItem::action(format!("Quit {}", app.name), Quit),
+                    MenuItem::action(format!("Quit {name}"), Quit),
                 ]),
                 Menu::new("View").items([MenuItem::action("Switch Theme…", SwitchTheme)]),
                 Menu::new("Window").items([MenuItem::action("Close", CloseWindow)]),
@@ -52,7 +53,7 @@ pub fn run(app: AppConfig) {
                 window_bounds: Some(WindowBounds::Windowed(bounds)),
                 window_min_size: Some(size(px(320.0), px(200.0))),
                 titlebar: Some(TitlebarOptions {
-                    title: Some(app.name.clone().into()),
+                    title: Some(name.into()),
                     appears_transparent: true,
                     traffic_light_position: None,
                 }),
@@ -63,7 +64,7 @@ pub fn run(app: AppConfig) {
             });
             cx.spawn(async move |cx| {
                 if let Err(error) = window.await {
-                    eprintln!("app-shell: open window: {error:#}");
+                    eprintln!("userkey-app-shell: open window: {error:#}");
                     cx.update(|cx| cx.quit());
                 }
             })
@@ -97,7 +98,7 @@ impl Shell {
         options.configuration = TerminalConfiguration::UserDefaultWithOverride(theme);
         let terminal = Terminal::spawn(options, window, cx);
         if let Err(error) = &terminal {
-            eprintln!("app-shell: {error}");
+            eprintln!("userkey-app-shell: {error}");
         }
 
         let _appearance = cx.observe_window_appearance(window, |shell: &mut Self, window, cx| {
@@ -141,7 +142,7 @@ impl Shell {
         if let Ok(terminal) = &self.terminal
             && let Err(error) = terminal.update(cx, |terminal, _| terminal.update_theme(theme))
         {
-            eprintln!("app-shell: {error}");
+            eprintln!("userkey-app-shell: {error}");
         }
         if let Some((picker, _)) = &self.picker {
             picker.update(cx, |picker, cx| picker.set_colors(Colors::new(&theme), cx));
@@ -175,7 +176,7 @@ impl Shell {
         match event {
             PickerEvent::Preview(Some(name)) => match self.themes.load(name, is_dark(window)) {
                 Ok(theme) => self.set_theme(theme, cx),
-                Err(error) => eprintln!("app-shell: {error:#}"),
+                Err(error) => eprintln!("userkey-app-shell: {error:#}"),
             },
             PickerEvent::Preview(None) => {
                 let theme = self
@@ -187,7 +188,7 @@ impl Shell {
                 self.saved.theme = name.clone();
                 let stored = self.saved.store(&config::config_dir(), &self.app.bundle_id);
                 if let Err(error) = stored {
-                    eprintln!("app-shell: save theme: {error:#}");
+                    eprintln!("userkey-app-shell: save theme: {error:#}");
                 }
                 self.restore_theme(window, cx);
                 self.close_picker(window, cx);
@@ -234,7 +235,7 @@ impl Render for Shell {
                         .justify_center()
                         .text_size(px(13.0))
                         .text_color(colors.muted)
-                        .child(self.app.name.clone()),
+                        .child(self.app.app_name()),
                 )
             })
             .child(

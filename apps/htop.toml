@@ -1,0 +1,4 @@
+name = "htop"
+bundle_id = "local.app-shell.htop"
+command = "htop"
+path = ["/opt/homebrew/bin", "/usr/local/bin"] # Finder does not pass on your shell's PATH

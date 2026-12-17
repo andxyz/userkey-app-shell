@@ -1,0 +1,15 @@
+[package]
+name = "app-shell"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100"
+description = "Run any terminal program as its own macOS app"
+publish = false
+
+[dependencies]
+gpui = { package = "gpui-pre", version = "=0.3.16", default-features = false }
+gpui_platform = { package = "gpui-pre-platform", version = "=0.3.16", features = ["font-kit", "runtime_shaders"] }
+gpui-libghostty = "=0.4.1" # alpha, so pinned exactly
+anyhow = "1.0.105"
+toml = "1.2.3"
+serde = { version = "1.0.230", features = ["derive"] }

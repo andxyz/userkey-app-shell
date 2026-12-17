@@ -70,3 +70,9 @@ config.
 - The signature is only good for the Mac that built the app. To share an app, sign it with a
   Developer ID and notarize it.
 - Each app has one window. It has no tabs or splits.
+
+## Licenses
+
+The files in `themes/ghostty` come from
+[iTerm2-Color-Schemes](https://github.com/mbadolato/iTerm2-Color-Schemes). Their license is
+in `themes/LICENSE`.

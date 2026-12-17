@@ -4,7 +4,7 @@ use std::{
 };
 
 use anyhow::{Context as _, Result, ensure};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 const WRAPPER: &str = r#"/bin/sh -c "$1"
 status=$?
@@ -130,6 +130,31 @@ pub fn config_dir() -> PathBuf {
         .unwrap_or_else(|| home().join(".config"))
 }
 
+#[derive(Debug, Default, Deserialize, Serialize)]
+pub struct Saved {
+    pub theme: Option<String>,
+}
+
+impl Saved {
+    fn path(dir: &Path, bundle_id: &str) -> PathBuf {
+        dir.join("app-shell").join(format!("{bundle_id}.toml"))
+    }
+
+    pub fn load(dir: &Path, bundle_id: &str) -> Self {
+        fs::read_to_string(Self::path(dir, bundle_id))
+            .ok()
+            .and_then(|text| toml::from_str(&text).ok())
+            .unwrap_or_default()
+    }
+
+    pub fn store(&self, dir: &Path, bundle_id: &str) -> Result<()> {
+        let path = Self::path(dir, bundle_id);
+        fs::create_dir_all(path.parent().expect("state file has a parent"))?;
+        fs::write(&path, toml::to_string(self)?)
+            .with_context(|| format!("write {}", path.display()))
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -192,5 +217,17 @@ mod tests {
         assert_eq!(status, Some(127));
         assert!(stdout.contains("status 127. Press Return"), "{stdout:?}");
         assert_eq!(run_like_ghostty("exit 130"), (Some(130), String::new()));
+    }
+
+    #[test]
+    fn the_saved_theme_round_trips() {
+        let dir = tempfile::tempdir().unwrap();
+        assert!(Saved::load(dir.path(), "a.b").theme.is_none());
+        let saved = Saved {
+            theme: Some("One Half Dark".into()),
+        };
+        saved.store(dir.path(), "a.b").unwrap();
+        assert_eq!(Saved::load(dir.path(), "a.b").theme, saved.theme);
+        assert!(Saved::load(dir.path(), "other").theme.is_none());
     }
 }

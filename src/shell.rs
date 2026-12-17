@@ -8,7 +8,11 @@ use gpui::{
 };
 use gpui_libghostty::{TerminalColor, TerminalConfiguration, TerminalOptions, TerminalTheme};
 
-use crate::{config::AppConfig, theme::Themes};
+use crate::{
+    config::{self, AppConfig, Saved},
+    picker::{Picker, PickerEvent},
+    theme::Themes,
+};
 
 #[allow(deprecated)] // gpui-libghostty 0.4.1 uses old GPUI names
 mod terminal {
@@ -16,7 +20,7 @@ mod terminal {
 }
 use terminal::Terminal;
 
-actions!(app_shell, [Quit, Hide, CloseWindow]);
+actions!(app_shell, [Quit, Hide, CloseWindow, SwitchTheme]);
 
 const TITLE_BAR: f32 = 28.0; // the macOS standard
 const EXIT_POLL: Duration = Duration::from_millis(200); // the terminal has no exit event
@@ -29,6 +33,7 @@ pub fn run(app: AppConfig) {
                 KeyBinding::new("cmd-q", Quit, None),
                 KeyBinding::new("cmd-h", Hide, None),
                 KeyBinding::new("cmd-w", CloseWindow, None),
+                KeyBinding::new("cmd-shift-t", SwitchTheme, None),
             ]);
             cx.on_action(|_: &Quit, cx| cx.quit());
             cx.on_action(|_: &Hide, cx| cx.hide());
@@ -38,6 +43,7 @@ pub fn run(app: AppConfig) {
                     MenuItem::separator(),
                     MenuItem::action(format!("Quit {}", app.name), Quit),
                 ]),
+                Menu::new("View").items([MenuItem::action("Switch Theme…", SwitchTheme)]),
                 Menu::new("Window").items([MenuItem::action("Close", CloseWindow)]),
             ]);
 
@@ -69,8 +75,10 @@ pub fn run(app: AppConfig) {
 struct Shell {
     app: AppConfig,
     themes: Themes,
+    saved: Saved,
     theme: TerminalTheme,
     terminal: Result<Entity<Terminal>, String>, // the window shows the error
+    picker: Option<(Entity<Picker>, Subscription)>,
     _appearance: Subscription,
     _exit_watch: Task<()>,
 }
@@ -78,7 +86,11 @@ struct Shell {
 impl Shell {
     fn new(app: AppConfig, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let themes = Themes::user();
-        let theme = themes.resolve(&[app.theme.as_deref()], is_dark(window));
+        let saved = Saved::load(&config::config_dir(), &app.bundle_id);
+        let theme = themes.resolve(
+            &[saved.theme.as_deref(), app.theme.as_deref()],
+            is_dark(window),
+        );
 
         let mut options = TerminalOptions::new(app.command_line(), app.working_directory());
         options.quiet_login = true;
@@ -109,22 +121,88 @@ impl Shell {
         Self {
             app,
             themes,
+            saved,
             theme,
             terminal,
+            picker: None,
             _appearance,
             _exit_watch,
         }
     }
 
     fn restore_theme(&mut self, window: &Window, cx: &mut Context<Self>) {
-        let theme = self
-            .themes
-            .resolve(&[self.app.theme.as_deref()], is_dark(window));
+        let choices = [self.saved.theme.as_deref(), self.app.theme.as_deref()];
+        let theme = self.themes.resolve(&choices, is_dark(window));
+        self.set_theme(theme, cx);
+    }
+
+    fn set_theme(&mut self, theme: TerminalTheme, cx: &mut Context<Self>) {
         self.theme = theme;
         if let Ok(terminal) = &self.terminal
             && let Err(error) = terminal.update(cx, |terminal, _| terminal.update_theme(theme))
         {
             eprintln!("app-shell: {error}");
+        }
+        if let Some((picker, _)) = &self.picker {
+            picker.update(cx, |picker, cx| picker.set_colors(Colors::new(&theme), cx));
+        }
+        cx.notify();
+    }
+
+    fn toggle_picker(&mut self, _: &SwitchTheme, window: &mut Window, cx: &mut Context<Self>) {
+        if self.picker.is_some() {
+            self.restore_theme(window, cx);
+            self.close_picker(window, cx);
+            return;
+        }
+        let names = self.themes.names();
+        let current = self.saved.theme.clone().or_else(|| self.app.theme.clone());
+        let colors = Colors::new(&self.theme);
+        let picker = cx.new(|cx| Picker::new(names, current.as_deref(), colors, cx));
+        picker.update(cx, |picker, cx| picker.focus(window, cx));
+        let events = cx.subscribe_in(&picker, window, Self::on_picker_event);
+        self.picker = Some((picker, events));
+        cx.notify();
+    }
+
+    fn on_picker_event(
+        &mut self,
+        _: &Entity<Picker>,
+        event: &PickerEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        match event {
+            PickerEvent::Preview(Some(name)) => match self.themes.load(name, is_dark(window)) {
+                Ok(theme) => self.set_theme(theme, cx),
+                Err(error) => eprintln!("app-shell: {error:#}"),
+            },
+            PickerEvent::Preview(None) => {
+                let theme = self
+                    .themes
+                    .resolve(&[self.app.theme.as_deref()], is_dark(window));
+                self.set_theme(theme, cx);
+            }
+            PickerEvent::Keep(name) => {
+                self.saved.theme = name.clone();
+                let stored = self.saved.store(&config::config_dir(), &self.app.bundle_id);
+                if let Err(error) = stored {
+                    eprintln!("app-shell: save theme: {error:#}");
+                }
+                self.restore_theme(window, cx);
+                self.close_picker(window, cx);
+            }
+            PickerEvent::Cancel => {
+                self.restore_theme(window, cx);
+                self.close_picker(window, cx);
+            }
+        }
+    }
+
+    fn close_picker(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.picker = None;
+        if let Ok(terminal) = &self.terminal {
+            terminal.update(cx, |terminal, cx| terminal.focus(window, cx));
         }
         cx.notify();
     }
@@ -144,6 +222,7 @@ impl Render for Shell {
             .flex_col()
             .bg(colors.background)
             .text_color(colors.foreground)
+            .on_action(cx.listener(Self::toggle_picker))
             .on_action(cx.listener(|_, _: &CloseWindow, window, _| window.remove_window()))
             .when(!window.is_fullscreen(), |root| {
                 root.child(
@@ -158,7 +237,14 @@ impl Render for Shell {
                         .child(self.app.name.clone()),
                 )
             })
-            .child(div().flex_1().min_h_0().flex().child(terminal))
+            .child(
+                div()
+                    .flex_1()
+                    .min_h_0()
+                    .flex()
+                    .child(terminal)
+                    .children(self.picker.as_ref().map(|(picker, _)| picker.clone())),
+            )
     }
 }
 
@@ -170,19 +256,23 @@ fn is_dark(window: &Window) -> bool {
 }
 
 #[derive(Clone, Copy)]
-struct Colors {
-    background: Hsla,
-    foreground: Hsla,
-    muted: Hsla,
+pub struct Colors {
+    pub background: Hsla,
+    pub foreground: Hsla,
+    pub muted: Hsla,
+    pub border: Hsla,
+    pub selected: Hsla,
 }
 
 impl Colors {
-    fn new(theme: &TerminalTheme) -> Self {
+    pub fn new(theme: &TerminalTheme) -> Self {
         let mix = |amount| mix(theme.background, theme.foreground, amount);
         Self {
             background: mix(0.0),
             foreground: mix(1.0),
             muted: mix(0.65),
+            border: mix(0.18),
+            selected: mix(0.22),
         }
     }
 }

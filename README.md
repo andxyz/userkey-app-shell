@@ -74,11 +74,21 @@ All of Ghostty's themes are built in. This command lists them:
 mise exec -- cargo run --release -- themes
 ```
 
+To change the theme in an app, select **View > Switch Theme…** or press Cmd-Shift-T. A panel
+opens:
+
+- Type to filter the list.
+- Press the arrow keys to preview a theme.
+- Press Return to keep the theme, or Esc to cancel.
+- Select "Default" to remove your choice.
+
 The app uses the first of these that is set:
 
-1. `theme` in the TOML file of the app
-2. `theme` in your Ghostty config
-3. Ghostty's default colors
+1. The theme that you kept in the panel. The app saves it in
+   `~/.config/app-shell/<bundle_id>.toml`.
+2. `theme` in the TOML file of the app
+3. `theme` in your Ghostty config
+4. Ghostty's default colors
 
 To add a theme, put a Ghostty theme file in `~/.config/ghostty/themes/`. The app also takes
 fonts and other terminal settings from your Ghostty config.

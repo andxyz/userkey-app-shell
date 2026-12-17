@@ -1,5 +1,6 @@
 mod bundle;
 mod config;
+mod picker;
 mod shell;
 mod theme;
 

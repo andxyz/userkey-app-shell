@@ -1,0 +1,17 @@
+Licenses of the Rust crates in this app
+{{#each licenses}}
+
+================================================================================
+{{{name}}} ({{{id}}})
+
+{{#each used_by}}
+  {{{crate.name}}} {{{crate.version}}}  https://crates.io/crates/{{{crate.name}}}/{{{crate.version}}}
+{{/each}}
+--------------------------------------------------------------------------------
+
+{{#if source_path}}
+{{{text}}}
+{{else}}
+The text is in the "native" folder, in a file with the name of the crate.
+{{/if}}
+{{/each}}

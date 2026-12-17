@@ -23,16 +23,24 @@ pub struct AppConfig {
     pub name: String,
     pub bundle_id: String,
     pub command: String,
+    pub icon: Option<PathBuf>, // relative to the TOML file
     #[serde(default)]
     pub path: Vec<String>,
+    #[serde(default = "default_version")]
+    pub version: String,
     #[serde(default = "default_cwd")]
     pub cwd: String,
     #[serde(default = "default_width")]
     pub width: f32,
     #[serde(default = "default_height")]
     pub height: f32,
+    #[serde(default)]
+    pub plist: toml::Table, // replaces generated Info.plist keys
 }
 
+fn default_version() -> String {
+    "1.0.0".into()
+}
 fn default_cwd() -> String {
     "~".into()
 }
@@ -123,9 +131,10 @@ mod tests {
     #[test]
     fn optional_keys_have_defaults() {
         let config = AppConfig::parse(MINIMAL).unwrap();
+        assert_eq!(config.version, "1.0.0");
         assert_eq!(config.working_directory(), home());
         assert_eq!((config.width, config.height), (1000.0, 700.0));
-        assert!(config.path.is_empty());
+        assert!(config.path.is_empty() && config.plist.is_empty());
     }
 
     #[test]

@@ -9,6 +9,7 @@ use gpui::{
 use gpui_libghostty::{TerminalColor, TerminalConfiguration, TerminalOptions, TerminalTheme};
 
 use crate::{
+    bundle,
     config::{self, AppConfig, Saved},
     picker::{Picker, PickerEvent},
     theme::Themes,
@@ -20,7 +21,10 @@ mod terminal {
 }
 use terminal::Terminal;
 
-actions!(userkey_app_shell, [Quit, Hide, CloseWindow, SwitchTheme]);
+actions!(
+    userkey_app_shell,
+    [Quit, Hide, CloseWindow, SwitchTheme, ShowLicenses]
+);
 
 const TITLE_BAR: f32 = 28.0; // the macOS standard
 const EXIT_POLL: Duration = Duration::from_millis(200); // the terminal has no exit event
@@ -38,12 +42,19 @@ pub fn run(app: AppConfig) {
             cx.on_action(|_: &Quit, cx| cx.quit());
             cx.on_action(|_: &Hide, cx| cx.hide());
             let name = app.app_name();
+            let mut app_menu = Vec::new();
+            if let Some(licenses) = bundle::resource(bundle::LICENSES) {
+                cx.on_action(move |_: &ShowLicenses, cx| cx.open_with_system(&licenses));
+                app_menu.push(MenuItem::action("Licenses", ShowLicenses));
+                app_menu.push(MenuItem::separator());
+            }
+            app_menu.extend([
+                MenuItem::action(format!("Hide {name}"), Hide),
+                MenuItem::separator(),
+                MenuItem::action(format!("Quit {name}"), Quit),
+            ]);
             cx.set_menus([
-                Menu::new(name.clone()).items([
-                    MenuItem::action(format!("Hide {name}"), Hide),
-                    MenuItem::separator(),
-                    MenuItem::action(format!("Quit {name}"), Quit),
-                ]),
+                Menu::new(name.clone()).items(app_menu),
                 Menu::new("View").items([MenuItem::action("Switch Theme…", SwitchTheme)]),
                 Menu::new("Window").items([MenuItem::action("Close", CloseWindow)]),
             ]);

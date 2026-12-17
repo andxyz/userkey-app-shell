@@ -4,10 +4,7 @@ mod picker;
 mod shell;
 mod theme;
 
-use std::{
-    path::{Path, PathBuf},
-    process::ExitCode,
-};
+use std::{path::Path, process::ExitCode};
 
 use anyhow::{Result, bail};
 use config::AppConfig;
@@ -29,7 +26,7 @@ fn main() -> ExitCode {
 }
 
 fn run() -> Result<()> {
-    if let Some(path) = bundled_config() {
+    if let Some(path) = bundle::resource(bundle::CONFIG_FILE) {
         shell::run(AppConfig::load(&path)?);
         return Ok(());
     }
@@ -46,9 +43,4 @@ fn run() -> Result<()> {
         _ => bail!("expected a command\n\n{USAGE}"),
     }
     Ok(())
-}
-
-fn bundled_config() -> Option<PathBuf> {
-    let contents = std::env::current_exe().ok()?.parent()?.parent()?.to_owned();
-    Some(contents.join("Resources").join(bundle::CONFIG_FILE)).filter(|path| path.is_file())
 }

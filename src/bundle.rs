@@ -5,6 +5,7 @@ use std::{
 };
 
 use anyhow::{Context as _, Result, bail, ensure};
+use include_dir::{Dir, include_dir};
 use plist::{Dictionary, Value};
 
 use crate::{
@@ -13,6 +14,14 @@ use crate::{
 };
 
 pub const CONFIG_FILE: &str = "app.toml"; // in Contents/Resources
+pub const LICENSES: &str = "Licenses"; // in Contents/Resources
+
+static THIRD_PARTY: Dir = include_dir!("$CARGO_MANIFEST_DIR/licenses");
+
+pub fn resource(name: &str) -> Option<PathBuf> {
+    let contents = std::env::current_exe().ok()?.parent()?.parent()?.to_owned();
+    Some(contents.join("Resources").join(name)).filter(|path| path.exists())
+}
 
 pub fn bundle(config_path: &Path, install: bool) -> Result<()> {
     if cfg!(debug_assertions) {
@@ -56,6 +65,7 @@ fn build(config_path: &Path, output: &Path) -> Result<PathBuf> {
     fs::copy(std::env::current_exe()?, macos.join(app.app_name()))
         .context("copy the executable")?;
     fs::copy(config_path, resources.join(CONFIG_FILE))?;
+    write_licenses(&resources.join(LICENSES)).context("write the licenses")?;
     if let Some(icon) = &app.icon {
         let source = config_path.parent().unwrap_or(Path::new("")).join(icon);
         make_icon(&source, &resources.join("AppIcon.icns"))
@@ -64,6 +74,20 @@ fn build(config_path: &Path, output: &Path) -> Result<PathBuf> {
     let sign = ["--force", "--sign", "-"].map(Path::new); // "-" is an ad hoc signature
     tool("/usr/bin/codesign", sign.into_iter().chain([&*bundle]))?;
     Ok(bundle)
+}
+
+fn write_licenses(target: &Path) -> Result<()> {
+    fs::create_dir_all(target)?;
+    THIRD_PARTY.extract(target)?;
+    fs::write(
+        target.join("userkey-app-shell.txt"),
+        include_str!("../LICENSE"),
+    )?;
+    fs::write(
+        target.join("ghostty-themes.txt"),
+        include_str!("../themes/LICENSE"),
+    )?;
+    Ok(())
 }
 
 fn info_plist(app: &AppConfig) -> Result<Dictionary> {
@@ -235,6 +259,17 @@ mod tests {
                 .join(CONFIG_FILE)
                 .is_file()
         );
+        let licenses = bundle.join("Contents/Resources").join(LICENSES);
+        for file in [
+            "README.txt",
+            "userkey-app-shell.txt",
+            "ghostty-themes.txt",
+            "crates.txt",
+            "rust-std.txt",
+            "native/ghostty.txt",
+        ] {
+            assert!(licenses.join(file).is_file(), "{file}");
+        }
 
         build(&config, dir.path()).expect("the same app can be rebuilt");
     }

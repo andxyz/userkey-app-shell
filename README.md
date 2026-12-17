@@ -99,18 +99,49 @@ The app uses the first of these that is set:
 To add a theme, put a Ghostty theme file in `~/.config/ghostty/themes/`. The app also takes
 fonts and other terminal settings from your Ghostty config.
 
+## Share an app
+
+Each app contains the licenses of everything inside it, in `Contents/Resources/Licenses`. To
+see them, select **Licenses** in the app menu.
+
+Before you share an app, check it:
+
+```sh
+mise run bundle_check "dist/Htop AppShell.app"
+```
+
+Then make sure of these points:
+
+- `bundle` signs the app only for the Mac that built it. Other Macs block the app until you
+  sign it with a Developer ID and notarize it.
+- The app contains its TOML file, so other people can read your `command`, `path` and `cwd`.
+- You need the right to share your `icon`. If its license requires a notice, `bundle` does not
+  add it for you.
+- The app does not contain the program that it runs. Other people must install that program.
+
 ## Limits
 
-- The signature is only good for the Mac that built the app. To share an app, sign it with a
-  Developer ID and notarize it.
 - The app does not use the cursor and selection colors of a theme. `gpui-libghostty` accepts
   only the background, the foreground and the 16 palette colors.
 - Each app has one window. It has no tabs or splits.
 
 ## Licenses
 
-userkey-app-shell uses the MIT license. The text is in `LICENSE`.
+userkey-app-shell uses the MIT license. The text is in `LICENSE`. This also covers the icon
+`apps/htop.png`, which was made for this repo.
 
 The files in `themes/ghostty` come from
 [iTerm2-Color-Schemes](https://github.com/mbadolato/iTerm2-Color-Schemes). Their license is
 in `themes/LICENSE`.
+
+`licenses` has the licenses of the other software in an app: the Rust crates, the Rust
+standard library, Ghostty, its native libraries and its fonts.
+
+After you change a dependency, write these files again and check them:
+
+```sh
+mise run licenses
+mise run licenses_check
+```
+
+If `licenses_check` reports a new version of Ghostty, update `licenses/native.json` first.

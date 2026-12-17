@@ -2,7 +2,9 @@
 
 ## Demo
 
+![A terminal builds Htop AppShell from a TOML file and opens it. htop starts in its own window.](docs/demo.webp)
 
+The recording shows the build 12 times faster than normal.
 
 ## Summary
 

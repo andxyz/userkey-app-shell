@@ -1,3 +1,18 @@
 [tools]
+"aqua:EmbarkStudios/cargo-deny" = "0.22.3"
+"github:EmbarkStudios/cargo-about" = "0.9.3"
+jq = "1.8.2"
 rust = "1.100.0"
 zig = "0.17.0"
+
+[tasks.licenses]
+description = "Write the license files in licenses/ again"
+run = "scripts/licenses.sh"
+
+[tasks.licenses_check]
+description = "Check the licenses of all dependencies"
+run = "scripts/licenses-check.sh"
+
+[tasks.bundle_check]
+description = "Check that an app is ready to share: mise run bundle_check <path to .app>"
+run = "scripts/bundle-check.sh"

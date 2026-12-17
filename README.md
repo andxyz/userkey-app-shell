@@ -2,12 +2,10 @@
 
 ![A terminal builds Htop AppShell from a TOML file and opens it. htop starts in its own window.](docs/demo.webp)
 
-The recording shows the build 12 times faster than normal.
-
 ## Summary
 
-userkey-app-shell runs a terminal program as its own macOS app. Each app has its own name,
-Dock icon and theme.
+Run a terminal program as its own macOS app. Each app has its own name,
+Dock icon and theme. Typically, I would personally bind the app to a custom superkey/userkey shortcut key sequence. 
 
 [GPUI](https://gpui.rs) draws the window and [libghostty](https://ghostty.org) draws the
 terminal. You do not need Ghostty.app.
@@ -40,7 +38,7 @@ takes a few minutes because it compiles libghostty.
 2. Change the values:
 
    ```toml
-   name = "Lazygit"
+   name = "Lazygit" # lazygit is an awful example, lol
    bundle_id = "local.userkey-app-shell.lazygit"
    command = "lazygit"
    path = ["/opt/homebrew/bin"]

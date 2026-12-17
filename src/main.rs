@@ -1,6 +1,7 @@
 mod bundle;
 mod config;
 mod shell;
+mod theme;
 
 use std::{
     path::{Path, PathBuf},
@@ -13,7 +14,8 @@ use config::AppConfig;
 const USAGE: &str = "\
 Usage:
   app-shell bundle <app.toml> [--install]   Build dist/<name>.app; --install copies it to ~/Applications
-  app-shell run <app.toml>                  Open the app without bundling it";
+  app-shell run <app.toml>                  Open the app without bundling it
+  app-shell themes                          List the theme names";
 
 fn main() -> ExitCode {
     match run() {
@@ -35,6 +37,11 @@ fn run() -> Result<()> {
         ["run", path] => shell::run(AppConfig::load(Path::new(path))?),
         ["bundle", path] => bundle::bundle(Path::new(path), false)?,
         ["bundle", path, "--install"] => bundle::bundle(Path::new(path), true)?,
+        ["themes"] => {
+            for name in theme::Themes::user().names() {
+                println!("{name}");
+            }
+        }
         _ => bail!("expected a command\n\n{USAGE}"),
     }
     Ok(())

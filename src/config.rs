@@ -23,6 +23,7 @@ pub struct AppConfig {
     pub name: String,
     pub bundle_id: String,
     pub command: String,
+    pub theme: Option<String>,
     pub icon: Option<PathBuf>, // relative to the TOML file
     #[serde(default)]
     pub path: Vec<String>,
@@ -122,6 +123,13 @@ pub fn expand_home(path: &str) -> PathBuf {
     }
 }
 
+pub fn config_dir() -> PathBuf {
+    std::env::var_os("XDG_CONFIG_HOME")
+        .map(PathBuf::from)
+        .filter(|dir| dir.is_absolute())
+        .unwrap_or_else(|| home().join(".config"))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -134,7 +142,7 @@ mod tests {
         assert_eq!(config.version, "1.0.0");
         assert_eq!(config.working_directory(), home());
         assert_eq!((config.width, config.height), (1000.0, 700.0));
-        assert!(config.path.is_empty() && config.plist.is_empty());
+        assert!(config.theme.is_none() && config.path.is_empty() && config.plist.is_empty());
     }
 
     #[test]

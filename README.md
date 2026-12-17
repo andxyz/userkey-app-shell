@@ -1,7 +1,7 @@
 # app-shell
 
-app-shell runs a terminal program as its own macOS app. Each app has its own name and
-Dock icon.
+app-shell runs a terminal program as its own macOS app. Each app has its own name, Dock
+icon and theme.
 
 [GPUI](https://gpui.rs) draws the window and [libghostty](https://ghostty.org) draws the
 terminal. You do not need Ghostty.app.
@@ -39,6 +39,7 @@ minutes because it compiles libghostty.
    command = "lazygit"
    path = ["/opt/homebrew/bin"]
    cwd = "~/code"
+   theme = "Dracula"
    ```
 
 3. Run `bundle` on the new file.
@@ -50,6 +51,7 @@ minutes because it compiles libghostty.
 | `command` | The command to run. `/bin/sh` runs it, so arguments and `~` work. Required |
 | `path` | Directories to add to `PATH`. Finder does not give an app the `PATH` of your shell |
 | `cwd` | The starting directory. Default `~` |
+| `theme` | A Ghostty theme, or `light:X,dark:Y` to follow the system |
 | `icon` | A `.png` or `.icns` file, relative to the TOML file. A 1024 × 1024 `.png` works best |
 | `version` | Default `1.0.0` |
 | `width`, `height` | The window size. Default 1000 × 700 |
@@ -62,13 +64,31 @@ mise exec -- cargo run --release -- run apps/htop.toml
 ```
 
 When the program exits, the app quits. If the program fails, the window stays open and
-shows the error. The app takes fonts and other terminal settings from your Ghostty
-config.
+shows the error.
+
+## Themes
+
+All of Ghostty's themes are built in. This command lists them:
+
+```sh
+mise exec -- cargo run --release -- themes
+```
+
+The app uses the first of these that is set:
+
+1. `theme` in the TOML file of the app
+2. `theme` in your Ghostty config
+3. Ghostty's default colors
+
+To add a theme, put a Ghostty theme file in `~/.config/ghostty/themes/`. The app also takes
+fonts and other terminal settings from your Ghostty config.
 
 ## Limits
 
 - The signature is only good for the Mac that built the app. To share an app, sign it with a
   Developer ID and notarize it.
+- The app does not use the cursor and selection colors of a theme. `gpui-libghostty` accepts
+  only the background, the foreground and the 16 palette colors.
 - Each app has one window. It has no tabs or splits.
 
 ## Licenses

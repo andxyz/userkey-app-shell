@@ -7,7 +7,10 @@ use std::{
 use anyhow::{Context as _, Result, bail, ensure};
 use plist::{Dictionary, Value};
 
-use crate::config::{self, AppConfig};
+use crate::{
+    config::{self, AppConfig},
+    theme::Themes,
+};
 
 pub const CONFIG_FILE: &str = "app.toml"; // in Contents/Resources
 
@@ -32,6 +35,11 @@ pub fn bundle(config_path: &Path, install: bool) -> Result<()> {
 
 fn build(config_path: &Path, output: &Path) -> Result<PathBuf> {
     let app = AppConfig::load(config_path)?;
+    if let Some(theme) = &app.theme {
+        for dark in [false, true] {
+            Themes::user().load(theme, dark)?;
+        }
+    }
     if let Some(program) = missing_program(&app) {
         eprintln!("warning: {program:?} was not found; check `command` and `path`");
     }
@@ -241,8 +249,8 @@ mod tests {
     #[test]
     fn mistakes_are_caught_before_anything_is_written() {
         let dir = tempfile::tempdir().unwrap();
-        let typo = write(dir.path(), &format!("{APP}comand = 'typo'\n"));
-        assert!(build(&typo, dir.path()).is_err());
+        let theme = write(dir.path(), &format!("{APP}theme = 'No Such Theme'\n"));
+        assert!(build(&theme, dir.path()).is_err());
         assert!(!dir.path().join("A & <B>.app").exists());
 
         let app = AppConfig::parse(&APP.replace("'true'", "'no-such-program -x'")).unwrap();

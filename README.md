@@ -59,6 +59,7 @@ takes a few minutes because it compiles libghostty.
 | `icon` | A `.png` or `.icns` file, relative to the TOML file. A 1024 × 1024 `.png` works best |
 | `version` | Default `1.0.0` |
 | `width`, `height` | The window size. Default 1000 × 700 |
+| `wait_after_command` | If `true`, the window stays open after the program exits, until you press Return. Default `false` |
 | `[plist]` | Other `Info.plist` keys. They replace generated keys of the same name |
 
 To try a file without a bundle, use `run`:
@@ -68,7 +69,7 @@ mise exec -- cargo run --release -- run apps/htop.toml
 ```
 
 When the program exits, the app quits. If the program fails, the window stays open and
-shows the error.
+shows the error. To keep the window open after each exit, set `wait_after_command = true`.
 
 ## Themes
 

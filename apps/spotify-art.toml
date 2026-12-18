@@ -1,0 +1,9 @@
+name = "Spotify-art"
+bundle_id = "local.userkey-app-shell.spotify-art"
+command = "spotify-art"
+icon = "htop.png"
+path = ["/Users/andxyz/Library/Caches/spotify-art/", "/opt/homebrew/bin/", "/usr/local/bin"] # Finder does not pass on your shell's PATH
+wait_after_command = true
+
+[plist]
+LSApplicationCategoryType = "public.app-category.utilities"

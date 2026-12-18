@@ -8,8 +8,8 @@ use serde::{Deserialize, Serialize};
 
 const WRAPPER: &str = r#"/bin/sh -c "$1"
 status=$?
-case $status in
-0 | 130) ;;
+case $status-$2 in
+0- | 130-) ;;
 *)
     printf '\n%s\nexited with status %s. Press Return to close.' "$1" "$status"
     read -r _
@@ -35,6 +35,8 @@ pub struct AppConfig {
     pub width: f32,
     #[serde(default = "default_height")]
     pub height: f32,
+    #[serde(default)]
+    pub wait_after_command: bool,
     #[serde(default)]
     pub plist: toml::Table, // replaces generated Info.plist keys
 }
@@ -99,10 +101,11 @@ impl AppConfig {
 
     pub fn command_line(&self) -> String {
         format!(
-            "/usr/bin/env PATH={} /bin/sh -c {} sh {}", // Ghostty's `exec -l` needs a program first
+            "/usr/bin/env PATH={} /bin/sh -c {} sh {}{}", // Ghostty's `exec -l` needs a program first
             shell_quote(&self.search_path()),
             shell_quote(WRAPPER),
-            shell_quote(&self.command)
+            shell_quote(&self.command),
+            if self.wait_after_command { " wait" } else { "" }
         )
     }
 
@@ -175,6 +178,7 @@ mod tests {
         assert_eq!(config.working_directory(), home());
         assert_eq!((config.width, config.height), (1000.0, 700.0));
         assert!(config.theme.is_none() && config.path.is_empty() && config.plist.is_empty());
+        assert!(!config.wait_after_command);
     }
 
     #[test]
@@ -194,8 +198,13 @@ mod tests {
     }
 
     fn run_like_ghostty(command: &str) -> (Option<i32>, String) {
+        run_like_ghostty_with(command, false)
+    }
+
+    fn run_like_ghostty_with(command: &str, wait_after_command: bool) -> (Option<i32>, String) {
         let mut config = AppConfig::parse(MINIMAL).unwrap();
         config.command = command.into();
+        config.wait_after_command = wait_after_command;
         config.path = vec!["/a dir/with 'quotes'".into()];
         let output = std::process::Command::new("/bin/bash")
             .args(["--noprofile", "--norc", "-c"])
@@ -224,6 +233,20 @@ mod tests {
         assert_eq!(status, Some(127));
         assert!(stdout.contains("status 127. Press Return"), "{stdout:?}");
         assert_eq!(run_like_ghostty("exit 130"), (Some(130), String::new()));
+    }
+
+    #[test]
+    fn wait_after_command_keeps_the_window_open_after_any_exit() {
+        let text = format!("{MINIMAL}wait_after_command = true\n");
+        assert!(AppConfig::parse(&text).unwrap().wait_after_command);
+        for (command, status) in [("true", 0), ("exit 130", 130), ("exit 3", 3)] {
+            let (code, stdout) = run_like_ghostty_with(command, true);
+            assert_eq!(code, Some(status));
+            assert!(
+                stdout.contains(&format!("status {status}. Press Return")),
+                "{stdout:?}"
+            );
+        }
     }
 
     #[test]

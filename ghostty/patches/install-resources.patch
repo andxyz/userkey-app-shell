@@ -1,0 +1,10 @@
+--- a/build.zig
++++ b/build.zig
+@@ -228,6 +228,7 @@
+             lib_static.install("ghostty-internal-static.lib");
+         } else if (config.target.result.os.tag.isDarwin()) {
+             lib_static.install("libghostty-internal.a");
++            resources.install(); // terminfo and shell integration for apps that embed the library
+         } else {
+             lib_static.install("ghostty-internal.a");
+         }

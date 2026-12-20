@@ -19,3 +19,7 @@ run = "scripts/licenses-check.sh"
 [tasks.bundle_check]
 description = "Check that an app is ready to share: mise run bundle_check <path to .app>"
 run = "scripts/bundle-check.sh"
+
+[tasks.ghostty_build]
+description = "Build libghostty for the app into build/ghostty"
+run = "scripts/ghostty-build.sh"

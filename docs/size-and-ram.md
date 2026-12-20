@@ -23,3 +23,6 @@ How we measure:
   (0.24 MB) are most of it.
 - In the htop footprint, 107 MB is graphics memory: `IOSurface` 53 MB, unmapped graphics
   43 MB and `IOAccelerator` 11 MB. `Malloc Small` is 19 MB.
+- `libghostty-internal.a` from `mise run ghostty_build` (`ReleaseSmall`, stripped, no custom
+  shaders, no JetBrains Mono) is 12.4 MB. The archive from `gpui-libghostty` is 147.6 MB, but
+  it keeps debug info, so only the linked app sizes compare.

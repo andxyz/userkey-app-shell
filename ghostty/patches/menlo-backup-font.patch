@@ -1,0 +1,133 @@
+--- a/src/font/SharedGridSet.zig
++++ b/src/font/SharedGridSet.zig
+@@ -257,65 +257,25 @@
+     // the configured styles.
+     try c.completeStyles(self.alloc, config.@"font-synthetic-style");
+ 
+-    // Our built-in font will be used as a backup
+-    _ = try c.add(
+-        self.alloc,
+-        try .init(
+-            self.font_lib,
+-            font.embedded.variable,
+-            load_options.faceOptions(),
+-        ),
+-        .{
+-            .style = .regular,
+-            .fallback = true,
+-            .size_adjustment = font.default_fallback_adjustment,
+-        },
+-    );
+-    try (try c.getFace(try c.add(
+-        self.alloc,
+-        try .init(
+-            self.font_lib,
+-            font.embedded.variable,
+-            load_options.faceOptions(),
+-        ),
+-        .{
+-            .style = .bold,
+-            .fallback = true,
+-            .size_adjustment = font.default_fallback_adjustment,
+-        },
+-    ))).setVariations(
+-        &.{.{ .id = .init("wght"), .value = 700 }},
+-        load_options.faceOptions(),
+-    );
+-    _ = try c.add(
+-        self.alloc,
+-        try .init(
+-            self.font_lib,
+-            font.embedded.variable_italic,
+-            load_options.faceOptions(),
+-        ),
+-        .{
+-            .style = .italic,
+-            .fallback = true,
+-            .size_adjustment = font.default_fallback_adjustment,
+-        },
+-    );
+-    try (try c.getFace(try c.add(
+-        self.alloc,
+-        try .init(
+-            self.font_lib,
+-            font.embedded.variable_italic,
+-            load_options.faceOptions(),
+-        ),
+-        .{
+-            .style = .bold_italic,
+-            .fallback = true,
+-            .size_adjustment = font.default_fallback_adjustment,
+-        },
+-    ))).setVariations(
+-        &.{.{ .id = .init("wght"), .value = 700 }},
+-        load_options.faceOptions(),
+-    );
++    // Menlo from the system is the backup font, so JetBrains Mono is not embedded.
++    if (Discover != void) menlo: {
++        const disco = try self.discover() orelse break :menlo;
++        for ([_]Style{ .regular, .bold, .italic, .bold_italic }) |style| {
++            var disco_it = try disco.discover(self.alloc, .{
++                .family = "Menlo",
++                .bold = style == .bold or style == .bold_italic,
++                .italic = style == .italic or style == .bold_italic,
++            });
++            defer disco_it.deinit();
++            if (try disco_it.next()) |face| {
++                _ = try c.addDeferred(self.alloc, face, .{
++                    .style = style,
++                    .fallback = true,
++                    .size_adjustment = font.default_fallback_adjustment,
++                });
++            }
++        }
++    }
+ 
+     // Nerd-font symbols fallback.
+     _ = try c.add(
+--- a/src/font/embedded.zig
++++ b/src/font/embedded.zig
+@@ -5,15 +5,5 @@
+ //! Be careful to ensure that any fonts you embed are licensed for
+ //! redistribution and include their license as necessary.
+ 
+-/// Default fonts that we prefer for Ghostty.
+-pub const variable = @embedFile("jetbrains_mono_variable");
+-pub const variable_italic = @embedFile("jetbrains_mono_variable_italic");
+-
+ /// Symbols-only nerd font.
+ pub const symbols_nerd_font = @embedFile("nerd_fonts_symbols_only");
+-
+-/// Static jetbrains mono faces, currently unused.
+-pub const regular = @embedFile("jetbrains_mono_regular");
+-pub const bold = @embedFile("jetbrains_mono_bold");
+-pub const italic = @embedFile("jetbrains_mono_italic");
+-pub const bold_italic = @embedFile("jetbrains_mono_bold_italic");
+--- a/src/inspector/Inspector.zig
++++ b/src/inspector/Inspector.zig
+@@ -34,25 +34,6 @@
+     // Disable the ini file to save layout
+     io.IniFilename = null;
+     io.LogFilename = null;
+-
+-    // Use our own embedded font
+-    {
+-        // TODO: This will have to be recalculated for different screen DPIs.
+-        // This is currently hardcoded to a 2x content scale.
+-        const font_size = 16 * 2;
+-
+-        var font_config: cimgui.c.ImFontConfig = undefined;
+-        cimgui.ext.ImFontConfig_ImFontConfig(&font_config);
+-        font_config.FontDataOwnedByAtlas = false;
+-        _ = cimgui.c.ImFontAtlas_AddFontFromMemoryTTF(
+-            io.Fonts,
+-            @ptrCast(@constCast(font.embedded.regular.ptr)),
+-            @intCast(font.embedded.regular.len),
+-            font_size,
+-            &font_config,
+-            null,
+-        );
+-    }
+ }
+ 
+ pub fn init(alloc: Allocator) !Inspector {

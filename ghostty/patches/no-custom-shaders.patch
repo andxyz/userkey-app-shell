@@ -1,0 +1,104 @@
+--- a/src/build/SharedDeps.zig
++++ b/src/build/SharedDeps.zig
+@@ -357,47 +357,6 @@
+         }
+     }
+ 
+-    // Glslang
+-    if (b.lazyDependency("glslang", .{
+-        .target = target,
+-        .optimize = optimize,
+-    })) |glslang_dep| {
+-        step.root_module.addImport("glslang", glslang_dep.module("glslang"));
+-        if (b.systemIntegrationOption("glslang", .{})) {
+-            step.root_module.linkSystemLibrary("glslang", dynamic_link_opts);
+-            step.root_module.linkSystemLibrary(
+-                "glslang-default-resource-limits",
+-                dynamic_link_opts,
+-            );
+-        } else {
+-            step.root_module.linkLibrary(glslang_dep.artifact("glslang"));
+-            try static_libs.append(
+-                b.allocator,
+-                glslang_dep.artifact("glslang").getEmittedBin(),
+-            );
+-        }
+-    }
+-
+-    // Spirv-cross
+-    if (b.lazyDependency("spirv_cross", .{
+-        .target = target,
+-        .optimize = optimize,
+-    })) |spirv_cross_dep| {
+-        step.root_module.addImport(
+-            "spirv_cross",
+-            spirv_cross_dep.module("spirv_cross"),
+-        );
+-        if (b.systemIntegrationOption("spirv-cross", .{})) {
+-            step.root_module.linkSystemLibrary("spirv-cross-c-shared", dynamic_link_opts);
+-        } else {
+-            step.root_module.linkLibrary(spirv_cross_dep.artifact("spirv_cross"));
+-            try static_libs.append(
+-                b.allocator,
+-                spirv_cross_dep.artifact("spirv_cross").getEmittedBin(),
+-            );
+-        }
+-    }
+-
+     // Sentry
+     if (self.config.sentry) {
+         if (b.lazyDependency("sentry", .{
+--- a/src/global.zig
++++ b/src/global.zig
+@@ -5,7 +5,6 @@
+ const cli = @import("cli.zig");
+ const internal_os = @import("os/main.zig");
+ const fontconfig = @import("fontconfig");
+-const glslang = @import("glslang");
+ const harfbuzz = @import("harfbuzz");
+ const oni = @import("oniguruma");
+ const crash = @import("crash/main.zig");
+@@ -207,9 +206,6 @@
+     // We need to re-sync the environment after this completes.
+     try internal_os.ensureLocale();
+     syncEnviron();
+-
+-    // Initialize glslang for shader compilation
+-    try glslang.init();
+ 
+     // Initialize oniguruma for regex
+     try oni.init(&.{oni.Encoding.utf8});
+--- a/src/renderer/shadertoy.zig
++++ b/src/renderer/shadertoy.zig
+@@ -51,28 +51,9 @@
+     paths: configpkg.RepeatablePath,
+     target: Target,
+ ) ![]const [:0]const u8 {
+-    var list: std.ArrayList([:0]const u8) = .empty;
+-    defer list.deinit(alloc_gpa);
+-    errdefer for (list.items) |shader| alloc_gpa.free(shader);
+-
+-    for (paths.value.items) |item| {
+-        const path, const optional = switch (item) {
+-            .optional => |path| .{ path, true },
+-            .required => |path| .{ path, false },
+-        };
+-
+-        const shader = loadFromFile(alloc_gpa, path, target) catch |err| {
+-            if (err == error.FileNotFound and optional) {
+-                continue;
+-            }
+-
+-            return err;
+-        };
+-        log.info("loaded custom shader path={s}", .{path});
+-        try list.append(alloc_gpa, shader);
+-    }
+-
+-    return try list.toOwnedSlice(alloc_gpa);
++    _ = target;
++    if (paths.value.items.len > 0) log.warn("custom-shader is not supported in this build", .{});
++    return try alloc_gpa.alloc([:0]const u8, 0);
+ }
+ 
+ /// Load a single shader from a file and convert it to the target language

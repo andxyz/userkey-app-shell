@@ -1,0 +1,10 @@
+build.zig.patch
+pkg/apple-sdk/build.zig.patch
+src/build/SharedDeps.zig.patch
+src/renderer/metal/shaders.zig.patch
+src/font/embedded.zig.patch
+src/font/SharedGridSet.zig.patch
+src/termio/Exec.zig.patch
+no-custom-shaders.patch
+menlo-backup-font.patch
+install-resources.patch

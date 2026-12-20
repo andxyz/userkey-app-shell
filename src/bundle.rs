@@ -10,26 +10,40 @@ use plist::{Dictionary, Value};
 
 use crate::{
     config::{self, AppConfig},
-    theme::Themes,
+    theme::{self, Themes},
 };
 
-pub const CONFIG_FILE: &str = "app.toml"; // in Contents/Resources
-pub const LICENSES: &str = "Licenses"; // in Contents/Resources
+const PLIST_KEY: &str = "UserkeyAppShell"; // the app reads its settings from this Info.plist key
+const CREDITS: &[u8] = include_bytes!("../licenses/Credits.rtf");
+const REPO: &str = env!("CARGO_MANIFEST_DIR");
+static FISH_INTEGRATION: Dir = include_dir!("$CARGO_MANIFEST_DIR/build/ghostty/share/ghostty/shell-integration/fish");
+const TERMINFO: &[u8] = include_bytes!("../build/ghostty/share/terminfo/78/xterm-ghostty");
 
-static THIRD_PARTY: Dir = include_dir!("$CARGO_MANIFEST_DIR/licenses");
-
-pub fn resource(name: &str) -> Option<PathBuf> {
-    let contents = std::env::current_exe().ok()?.parent()?.parent()?.to_owned();
-    Some(contents.join("Resources").join(name)).filter(|path| path.exists())
+#[derive(Clone, Debug, Default)]
+pub struct Options {
+    pub install: bool,
+    pub personal: bool,
+    pub app_binary: Option<PathBuf>, // the Swift app; tests give their own
 }
 
-pub fn bundle(config_path: &Path, install: bool) -> Result<()> {
-    if cfg!(debug_assertions) {
-        eprintln!("warning: this is a debug build; use `cargo run --release` for daily use");
-    }
-    let built = build(config_path, Path::new("dist"))?;
+/// Builds the app in `target/run` and starts its executable, so its messages show in this terminal.
+pub fn run(config_path: &Path) -> Result<()> {
+    let built = build(config_path, &Path::new(REPO).join("target/run"), &Options::default())?;
+    let app = AppConfig::load(config_path)?;
+    let status = Command::new(built.join("Contents/MacOS").join(app.app_name()))
+        .status()
+        .context("start the app")?;
+    ensure!(status.success(), "the app exited with {status}");
+    Ok(())
+}
+
+pub fn bundle(config_path: &Path, options: Options) -> Result<()> {
+    let built = build(config_path, Path::new("dist"), &options)?;
     println!("Built {}", built.display());
-    if install {
+    if options.personal {
+        println!("This app has no credits. Keep it on this Mac.");
+    }
+    if options.install {
         let app = AppConfig::load(config_path)?;
         let target = config::home()
             .join("Applications")
@@ -42,13 +56,23 @@ pub fn bundle(config_path: &Path, install: bool) -> Result<()> {
     Ok(())
 }
 
-fn build(config_path: &Path, output: &Path) -> Result<PathBuf> {
+fn app_binary(options: &Options) -> Result<PathBuf> {
+    if let Some(binary) = &options.app_binary {
+        return Ok(binary.clone());
+    }
+    ["out/Products/Release", "arm64-apple-macosx/release"]
+        .iter()
+        .map(|dir| Path::new(REPO).join(".build").join(dir).join("AppShell"))
+        .find(|path| path.is_file())
+        .context("the Swift app is not built; run `mise run app_build`")
+}
+
+fn build(config_path: &Path, output: &Path, options: &Options) -> Result<PathBuf> {
     let app = AppConfig::load(config_path)?;
     if let Some(theme) = &app.theme {
-        for dark in [false, true] {
-            Themes::user().load(theme, dark)?;
-        }
+        Themes::user().check(theme)?;
     }
+    let binary = app_binary(options)?;
     if let Some(program) = missing_program(&app) {
         eprintln!("warning: {program:?} was not found; check `command` and `path`");
     }
@@ -60,12 +84,21 @@ fn build(config_path: &Path, output: &Path) -> Result<PathBuf> {
     fs::create_dir_all(&macos)?;
     fs::create_dir_all(&resources)?;
 
-    let plist = info_plist(&app)?; // written first, so `clear` accepts a half-built bundle
+    let plist = info_plist(&app, options.personal)?; // written first, so `clear` accepts a half-built bundle
     Value::Dictionary(plist).to_file_xml(contents.join("Info.plist"))?;
-    fs::copy(std::env::current_exe()?, macos.join(app.app_name()))
-        .context("copy the executable")?;
-    fs::copy(config_path, resources.join(CONFIG_FILE))?;
-    write_licenses(&resources.join(LICENSES)).context("write the licenses")?;
+    let executable = macos.join(app.app_name());
+    fs::copy(&binary, &executable).with_context(|| format!("copy {}", binary.display()))?;
+    tool("/usr/bin/strip", [Path::new("-x"), &executable])?;
+    fs::write(resources.join("themes.deflate"), theme::built_in_blob()?)?;
+    let terminfo = resources.join("terminfo/78");
+    fs::create_dir_all(&terminfo)?;
+    fs::write(terminfo.join("xterm-ghostty"), TERMINFO)?;
+    let fish = resources.join("ghostty/shell-integration/fish");
+    fs::create_dir_all(&fish)?;
+    FISH_INTEGRATION.extract(&fish)?;
+    if !options.personal {
+        fs::write(resources.join("Credits.rtf"), CREDITS)?;
+    }
     if let Some(icon) = &app.icon {
         let source = config_path.parent().unwrap_or(Path::new("")).join(icon);
         make_icon(&source, &resources.join("AppIcon.icns"))
@@ -76,21 +109,7 @@ fn build(config_path: &Path, output: &Path) -> Result<PathBuf> {
     Ok(bundle)
 }
 
-fn write_licenses(target: &Path) -> Result<()> {
-    fs::create_dir_all(target)?;
-    THIRD_PARTY.extract(target)?;
-    fs::write(
-        target.join("userkey-app-shell.txt"),
-        include_str!("../LICENSE"),
-    )?;
-    fs::write(
-        target.join("ghostty-themes.txt"),
-        include_str!("../themes/LICENSE"),
-    )?;
-    Ok(())
-}
-
-fn info_plist(app: &AppConfig) -> Result<Dictionary> {
+fn info_plist(app: &AppConfig, personal: bool) -> Result<Dictionary> {
     let name = app.app_name();
     let mut plist = Dictionary::new();
     for (key, value) in [
@@ -111,14 +130,33 @@ fn info_plist(app: &AppConfig) -> Result<Dictionary> {
         plist.insert("CFBundleIconFile".into(), "AppIcon".into());
     }
     plist.insert("NSHighResolutionCapable".into(), true.into());
+    plist.insert(PLIST_KEY.into(), Value::Dictionary(app_settings(app, personal)));
     for (key, value) in &app.plist {
         ensure!(
-            !matches!(key.as_str(), "CFBundleExecutable" | "CFBundleIdentifier"),
-            "[plist] cannot set {key}; use `name` or `bundle_id`"
+            !matches!(key.as_str(), "CFBundleExecutable" | "CFBundleIdentifier" | PLIST_KEY),
+            "[plist] cannot set {key}; use the keys of the TOML file"
         );
         plist.insert(key.clone(), plist_value(value)?);
     }
     Ok(plist)
+}
+
+fn app_settings(app: &AppConfig, personal: bool) -> Dictionary {
+    let mut settings = Dictionary::new();
+    settings.insert("CommandLine".into(), app.command_line().into());
+    settings.insert("WorkingDirectory".into(), app.cwd.as_str().into());
+    let path = app.path.iter().map(|dir| Value::from(dir.as_str())).collect();
+    settings.insert("Path".into(), Value::Array(path));
+    settings.insert("Width".into(), f64::from(app.width).into());
+    settings.insert("Height".into(), f64::from(app.height).into());
+    if let Some(theme) = &app.theme {
+        settings.insert("Theme".into(), theme.as_str().into());
+    }
+    if let Some(shell) = app.shell_integration() {
+        settings.insert("ShellIntegration".into(), shell.into());
+    }
+    settings.insert("Personal".into(), personal.into());
+    settings
 }
 
 fn plist_value(value: &toml::Value) -> Result<Value> {
@@ -220,12 +258,31 @@ fn tool(program: &str, args: impl IntoIterator<Item = impl AsRef<std::ffi::OsStr
 mod tests {
     use super::*;
 
-    const APP: &str = "name = 'A & <B>'\nbundle_id = 'local.test'\ncommand = 'true'\n";
+    const APP: &str = "name = 'A & <B>'\nbundle_id = 'local.test'\ncommand = 'fish -l'\n";
 
     fn write(dir: &Path, text: &str) -> PathBuf {
         let path = dir.join("test.toml");
         fs::write(&path, text).unwrap();
         path
+    }
+
+    /// A stand-in for the Swift app: any Mach-O executable that `strip` and `codesign` accept.
+    fn options(dir: &Path, personal: bool) -> Options {
+        let binary = dir.join("AppShell");
+        fs::copy("/usr/bin/true", &binary).unwrap();
+        Options {
+            personal,
+            app_binary: Some(binary),
+            ..Options::default()
+        }
+    }
+
+    fn settings(bundle: &Path) -> Dictionary {
+        let plist = Value::from_file(bundle.join("Contents/Info.plist")).unwrap();
+        plist.as_dictionary().unwrap()[PLIST_KEY]
+            .as_dictionary()
+            .unwrap()
+            .clone()
     }
 
     #[test]
@@ -234,10 +291,10 @@ mod tests {
         let config = write(
             dir.path(),
             &format!(
-                "{APP}[plist]\nCFBundleVersion = '7'\nLSUIElement = true\nX = [1, {{ y = 2 }}]\n"
+                "{APP}path = ['~/bin']\n[plist]\nCFBundleVersion = '7'\nLSUIElement = true\nX = [1, {{ y = 2 }}]\n"
             ),
         );
-        let bundle = build(&config, dir.path()).unwrap();
+        let bundle = build(&config, dir.path(), &options(dir.path(), false)).unwrap();
         tool(
             "/usr/bin/plutil",
             [Path::new("-lint"), &bundle.join("Contents/Info.plist")],
@@ -253,33 +310,44 @@ mod tests {
         assert_eq!(plist["LSUIElement"].as_boolean(), Some(true));
         assert_eq!(plist["X"].as_array().unwrap().len(), 2);
         assert!(bundle.join("Contents/MacOS/A & <B> AppShell").is_file());
-        assert!(
-            bundle
-                .join("Contents/Resources")
-                .join(CONFIG_FILE)
-                .is_file()
-        );
-        let licenses = bundle.join("Contents/Resources").join(LICENSES);
-        for file in [
-            "README.txt",
-            "userkey-app-shell.txt",
-            "ghostty-themes.txt",
-            "crates.txt",
-            "rust-std.txt",
-            "native/ghostty.txt",
-        ] {
-            assert!(licenses.join(file).is_file(), "{file}");
-        }
 
-        build(&config, dir.path()).expect("the same app can be rebuilt");
+        let settings = settings(&bundle);
+        assert!(settings["CommandLine"].as_string().unwrap().contains("'fish -l'"));
+        assert_eq!(settings["WorkingDirectory"].as_string(), Some("~"));
+        assert_eq!(settings["Path"].as_array().unwrap()[0].as_string(), Some("~/bin"));
+        assert_eq!(settings["ShellIntegration"].as_string(), Some("fish"));
+        assert_eq!(settings["Personal"].as_boolean(), Some(false));
+
+        let resources = bundle.join("Contents/Resources");
+        for file in [
+            "Credits.rtf",
+            "themes.deflate",
+            "terminfo/78/xterm-ghostty",
+            "ghostty/shell-integration/fish/vendor_conf.d/ghostty-shell-integration.fish",
+        ] {
+            assert!(resources.join(file).is_file(), "{file}");
+        }
+        assert!(!resources.join("app.toml").exists());
+
+        build(&config, dir.path(), &options(dir.path(), false)).expect("the same app can be rebuilt");
+    }
+
+    #[test]
+    fn a_personal_bundle_has_no_credits() {
+        let dir = tempfile::tempdir().unwrap();
+        let bundle = build(&write(dir.path(), APP), dir.path(), &options(dir.path(), true)).unwrap();
+        assert!(!bundle.join("Contents/Resources/Credits.rtf").exists());
+        assert_eq!(settings(&bundle)["Personal"].as_boolean(), Some(true));
     }
 
     #[test]
     fn another_app_is_never_replaced() {
         let dir = tempfile::tempdir().unwrap();
-        build(&write(dir.path(), APP), dir.path()).unwrap();
+        build(&write(dir.path(), APP), dir.path(), &options(dir.path(), false)).unwrap();
         let other = write(dir.path(), &APP.replace("local.test", "local.other"));
-        let error = build(&other, dir.path()).unwrap_err().to_string();
+        let error = build(&other, dir.path(), &options(dir.path(), false))
+            .unwrap_err()
+            .to_string();
         assert!(error.contains("different app (local.test)"), "{error}");
     }
 
@@ -287,12 +355,14 @@ mod tests {
     fn mistakes_are_caught_before_anything_is_written() {
         let dir = tempfile::tempdir().unwrap();
         let theme = write(dir.path(), &format!("{APP}theme = 'No Such Theme'\n"));
-        assert!(build(&theme, dir.path()).is_err());
+        assert!(build(&theme, dir.path(), &options(dir.path(), false)).is_err());
         assert!(!dir.path().join("A & <B> AppShell.app").exists());
 
-        let app = AppConfig::parse(&APP.replace("'true'", "'no-such-program -x'")).unwrap();
+        let app = AppConfig::parse(&APP.replace("'fish -l'", "'no-such-program -x'")).unwrap();
         assert_eq!(missing_program(&app), Some("no-such-program"));
-        let app = AppConfig::parse(&format!("{APP}[plist]\nCFBundleIdentifier = 'x'\n")).unwrap();
-        assert!(info_plist(&app).is_err());
+        for key in ["CFBundleIdentifier", PLIST_KEY] {
+            let app = AppConfig::parse(&format!("{APP}[plist]\n{key} = 'x'\n")).unwrap();
+            assert!(info_plist(&app, false).is_err(), "{key}");
+        }
     }
 }

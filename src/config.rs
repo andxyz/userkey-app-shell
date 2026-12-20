@@ -4,7 +4,7 @@ use std::{
 };
 
 use anyhow::{Context as _, Result, ensure};
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
 
 const WRAPPER: &str = r#"/bin/sh -c "$1"
 status=$?
@@ -88,29 +88,20 @@ impl AppConfig {
         format!("{} AppShell", self.name)
     }
 
-    pub fn search_path(&self) -> String {
-        let inherited =
-            std::env::var("PATH").unwrap_or_else(|_| "/usr/bin:/bin:/usr/sbin:/sbin".into());
-        self.path
-            .iter()
-            .map(|dir| expand_home(dir).to_string_lossy().into_owned())
-            .chain([inherited])
-            .collect::<Vec<_>>()
-            .join(":")
-    }
-
+    /// The app sets `PATH` itself, from `path`, when it starts the command.
     pub fn command_line(&self) -> String {
         format!(
-            "/usr/bin/env PATH={} /bin/sh -c {} sh {}{}", // Ghostty's `exec -l` needs a program first
-            shell_quote(&self.search_path()),
+            "/bin/sh -c {} sh {}{}", // Ghostty's `exec -l` needs a program first
             shell_quote(WRAPPER),
             shell_quote(&self.command),
             if self.wait_after_command { " wait" } else { "" }
         )
     }
 
-    pub fn working_directory(&self) -> PathBuf {
-        expand_home(&self.cwd)
+    /// Ghostty detects the shell from the command, and our command is `/bin/sh`. So we name fish.
+    pub fn shell_integration(&self) -> Option<&'static str> {
+        let program = self.command.split_whitespace().next()?;
+        (Path::new(program).file_name()? == "fish").then_some("fish")
     }
 }
 
@@ -137,32 +128,6 @@ pub fn config_dir() -> PathBuf {
         .unwrap_or_else(|| home().join(".config"))
 }
 
-#[derive(Debug, Default, Deserialize, Serialize)]
-pub struct Saved {
-    pub theme: Option<String>,
-}
-
-impl Saved {
-    fn path(dir: &Path, bundle_id: &str) -> PathBuf {
-        dir.join("userkey-app-shell")
-            .join(format!("{bundle_id}.toml"))
-    }
-
-    pub fn load(dir: &Path, bundle_id: &str) -> Self {
-        fs::read_to_string(Self::path(dir, bundle_id))
-            .ok()
-            .and_then(|text| toml::from_str(&text).ok())
-            .unwrap_or_default()
-    }
-
-    pub fn store(&self, dir: &Path, bundle_id: &str) -> Result<()> {
-        let path = Self::path(dir, bundle_id);
-        fs::create_dir_all(path.parent().expect("state file has a parent"))?;
-        fs::write(&path, toml::to_string(self)?)
-            .with_context(|| format!("write {}", path.display()))
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -175,7 +140,7 @@ mod tests {
         let config = AppConfig::parse(MINIMAL).unwrap();
         assert_eq!(config.app_name(), "htop AppShell");
         assert_eq!(config.version, "1.0.0");
-        assert_eq!(config.working_directory(), home());
+        assert_eq!(config.cwd, "~");
         assert_eq!((config.width, config.height), (1000.0, 700.0));
         assert!(config.theme.is_none() && config.path.is_empty() && config.plist.is_empty());
         assert!(!config.wait_after_command);
@@ -205,7 +170,6 @@ mod tests {
         let mut config = AppConfig::parse(MINIMAL).unwrap();
         config.command = command.into();
         config.wait_after_command = wait_after_command;
-        config.path = vec!["/a dir/with 'quotes'".into()];
         let output = std::process::Command::new("/bin/bash")
             .args(["--noprofile", "--norc", "-c"])
             .arg(format!("exec -l {}", config.command_line()))
@@ -218,13 +182,22 @@ mod tests {
 
     #[test]
     fn the_command_line_survives_a_shell() {
-        let (status, stdout) = run_like_ghostty(r#"printf '%s|' "it's" "$PATH""#);
+        let (status, stdout) = run_like_ghostty(r#"printf '%s|' "it's" "a b""#);
         assert_eq!(status, Some(0));
-        assert!(
-            stdout.starts_with("it's|/a dir/with 'quotes':"),
-            "{stdout:?}"
-        );
+        assert_eq!(stdout, "it's|a b|");
         assert!(!stdout.contains("Press Return"));
+    }
+
+    #[test]
+    fn only_fish_gets_named_shell_integration() {
+        let mut config = AppConfig::parse(MINIMAL).unwrap();
+        assert_eq!(config.shell_integration(), None);
+        for command in ["fish", "/opt/homebrew/bin/fish -l"] {
+            config.command = command.into();
+            assert_eq!(config.shell_integration(), Some("fish"), "{command}");
+        }
+        config.command = "fishy".into();
+        assert_eq!(config.shell_integration(), None);
     }
 
     #[test]
@@ -247,17 +220,5 @@ mod tests {
                 "{stdout:?}"
             );
         }
-    }
-
-    #[test]
-    fn the_saved_theme_round_trips() {
-        let dir = tempfile::tempdir().unwrap();
-        assert!(Saved::load(dir.path(), "a.b").theme.is_none());
-        let saved = Saved {
-            theme: Some("One Half Dark".into()),
-        };
-        saved.store(dir.path(), "a.b").unwrap();
-        assert_eq!(Saved::load(dir.path(), "a.b").theme, saved.theme);
-        assert!(Saved::load(dir.path(), "other").theme.is_none());
     }
 }

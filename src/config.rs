@@ -17,7 +17,7 @@ case $status-$2 in
 esac
 exit "$status""#; // 130 is Ctrl-C
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AppConfig {
     pub name: String,

@@ -44,7 +44,7 @@ func expandHome(_ path: String) -> String {
 
 let homeDirectory = FileManager.default.homeDirectoryForCurrentUser
 
-/// `$XDG_CONFIG_HOME`, or `~/.config`, as the current app and Ghostty use it.
+/// `$XDG_CONFIG_HOME`, or `~/.config`, as Ghostty uses it.
 var configDirectory: URL {
     if let xdg = ProcessInfo.processInfo.environment["XDG_CONFIG_HOME"], xdg.hasPrefix("/") {
         return URL(fileURLWithPath: xdg, isDirectory: true)

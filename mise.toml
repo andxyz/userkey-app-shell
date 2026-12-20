@@ -3,9 +3,6 @@ jq = "1.8.2"
 rust = "1.100.0"
 zig = "0.17.0"
 
-[env]
-RUSTFLAGS = "--remap-path-prefix={{env.HOME}}=~" # panic messages contain source paths
-
 [tasks.licenses]
 description = "Write the license files in licenses/ again"
 run = "scripts/licenses.sh"

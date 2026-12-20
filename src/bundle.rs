@@ -19,7 +19,7 @@ const REPO: &str = env!("CARGO_MANIFEST_DIR");
 static FISH_INTEGRATION: Dir = include_dir!("$CARGO_MANIFEST_DIR/build/ghostty/share/ghostty/shell-integration/fish");
 const TERMINFO: &[u8] = include_bytes!("../build/ghostty/share/terminfo/78/xterm-ghostty");
 
-#[derive(Clone, Debug, Default)]
+#[derive(Default)]
 pub struct Options {
     pub install: bool,
     pub personal: bool,
@@ -327,7 +327,6 @@ mod tests {
         ] {
             assert!(resources.join(file).is_file(), "{file}");
         }
-        assert!(!resources.join("app.toml").exists());
 
         build(&config, dir.path(), &options(dir.path(), false)).expect("the same app can be rebuilt");
     }

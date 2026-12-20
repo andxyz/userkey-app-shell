@@ -159,7 +159,7 @@ final class Ghostty {
     }
 
     /// Ghostty asks before a paste that could run commands, and before a program reads or writes the
-    /// clipboard. We ask the user about a paste and deny the rest, as the GPUI version did.
+    /// clipboard. We ask the user about a paste and deny the rest.
     private func confirmClipboard(_ confirm: ghostty_clipboard_confirm_s, request: UnsafeMutableRawPointer?, kind: ghostty_clipboard_request_e) {
         guard let surface = terminal?.surface else { return }
         guard kind == GHOSTTY_CLIPBOARD_REQUEST_PASTE, confirm.contents_len == 1, let contents = confirm.contents,

@@ -1,7 +1,7 @@
 import AppKit
 import CGhostty
 
-final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate {
     private let config: AppConfig
     private let themes: Themes
     private var saved: Saved
@@ -35,7 +35,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         window.title = config.name
         window.titlebarAppearsTransparent = true
         window.isReleasedWhenClosed = false
-        window.delegate = self
         window.contentMinSize = NSSize(width: 320, height: 200)
         window.contentView = terminal
         place(window)
@@ -123,7 +122,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     @objc private func toggleThemePicker(_ sender: Any?) {
         if picker != nil {
-            closePicker(restore: true)
+            closePicker()
             return
         }
         let background = ghostty?.backgroundColor ?? .windowBackgroundColor
@@ -143,9 +142,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             } catch {
                 warn("save theme: \(error)")
             }
-            self.closePicker(restore: true)
+            self.closePicker()
         }
-        picker.onCancel = { [weak self] in self?.closePicker(restore: true) }
+        picker.onCancel = { [weak self] in self?.closePicker() }
         self.picker = picker
 
         let container = NSView(frame: terminal.frame)
@@ -159,14 +158,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         picker.focus()
     }
 
-    private func closePicker(restore: Bool) {
+    private func closePicker() {
         guard let picker else { return }
         self.picker = nil
         picker.removeFromSuperview()
         terminal.removeFromSuperview()
         window.contentView = terminal
         window.makeFirstResponder(terminal)
-        if restore { apply(theme: currentTheme) }
+        apply(theme: currentTheme)
     }
 
     // MARK: Menus

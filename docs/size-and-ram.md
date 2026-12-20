@@ -17,7 +17,7 @@ How we measure:
 | Build | Commit | Bundle | Binary | `__TEXT` | htop idle | fish 200k |
 |---|---|---|---|---|---|---|
 | GPUI + `gpui-libghostty` 0.4.1 | `07b7d10` | 29 MB | 27.7 MB | 22.6 MB | 145 MB | 147 MB |
-| AppKit + our libghostty build | this branch | 6.6 MB | 6.5 MB | 6.0 MB | 64 MB | 109 MB |
+| AppKit + our libghostty build | `8f738af` | 6.6 MB | 6.5 MB | 6.0 MB | 64 MB | 109 MB |
 
 ## Notes on the baseline
 

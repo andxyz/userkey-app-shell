@@ -1,7 +1,6 @@
 use std::{
     collections::{BTreeMap, BTreeSet},
     fs,
-    io::Write as _,
     path::{Path, PathBuf},
 };
 
@@ -13,7 +12,6 @@ use crate::config;
 
 static BUILT_IN: Dir = include_dir!("$CARGO_MANIFEST_DIR/themes/ghostty");
 
-#[derive(Clone, Debug)]
 pub struct Themes {
     user_dir: PathBuf,
 }
@@ -77,7 +75,6 @@ pub fn built_in_blob() -> Result<Vec<u8>> {
         .collect();
     let mut encoder = DeflateEncoder::new(Vec::new(), Compression::best());
     serde_json::to_writer(&mut encoder, &themes)?;
-    encoder.flush()?;
     Ok(encoder.finish()?)
 }
 

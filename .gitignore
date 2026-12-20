@@ -3,3 +3,4 @@
 .DS_Store
 /build/
 /.build/
+!/ghostty/patches/src/build/

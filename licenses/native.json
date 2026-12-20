@@ -80,29 +80,6 @@
       "zig_package": "N-V-__8AAGmZhABbsPJLfbqrh6JTHsXhY6qCaLAQyx25e0XE/LICENSE-BSD3"
     },
     {
-      "name": "glslang",
-      "kind": "native",
-      "version": "14.2.0",
-      "license": "BSD-3-Clause AND BSD-2-Clause AND MIT AND Apache-2.0",
-      "project": "https://github.com/KhronosGroup/glslang",
-      "texts": [
-        "https://raw.githubusercontent.com/KhronosGroup/glslang/14.2.0/LICENSE.txt"
-      ],
-      "zig_package": "N-V-__8AABzkUgISeKGgXAzgtutgJsZc0-kkeqBBscJgMkvy/LICENSE.txt",
-      "note": "The file also quotes the GPL for Bison output. Its exception allows any license for the result."
-    },
-    {
-      "name": "spirv-cross",
-      "kind": "native",
-      "version": "13.1.1",
-      "license": "Apache-2.0",
-      "project": "https://github.com/KhronosGroup/SPIRV-Cross",
-      "texts": [
-        "https://raw.githubusercontent.com/KhronosGroup/SPIRV-Cross/41c2648c7d1d45b9c97922af2f6ad75e26802c29/LICENSE"
-      ],
-      "zig_package": "N-V-__8AANb6pwD7O1WG6L5nvD_rNMvnSc9Cpg1ijSlTYywv/LICENSE"
-    },
-    {
       "name": "dear-imgui",
       "kind": "native",
       "version": "1.92.5",
@@ -246,18 +223,6 @@
       "zig_package": "translate_c-2.0.0-Q_BUWltOBwBYABF84EUL208pIFeUIwbBs29FmVBaafN5/LICENSE"
     },
     {
-      "name": "jetbrains-mono",
-      "kind": "native",
-      "version": "2.304",
-      "license": "OFL-1.1",
-      "project": "https://github.com/JetBrains/JetBrainsMono",
-      "texts": [
-        "https://raw.githubusercontent.com/JetBrains/JetBrainsMono/v2.304/OFL.txt"
-      ],
-      "zig_package": "N-V-__8AAIC5lwAVPJJzxnCAahSvZTIlG-HhtOvnM1uh-66x/OFL.txt",
-      "note": "Embedded font"
-    },
-    {
       "name": "nerd-fonts-symbols",
       "kind": "native",
       "version": "3.4.0",
@@ -314,48 +279,15 @@
       "note": "Copied into Ghostty: src/terminal/UTF8Decoder.zig. The text comes from uucode, which uses the same code."
     },
     {
-      "name": "slug",
-      "kind": "crate",
-      "version": "2017",
+      "name": "gpui-libghostty",
+      "kind": "native",
+      "version": "0.4.1",
       "license": "MIT",
-      "project": "https://github.com/EricLengyel/Slug",
+      "project": "https://github.com/behzade/gpui-libghostty",
       "texts": [
-        "https://raw.githubusercontent.com/EricLengyel/Slug/be3c13eb7d63f9e8aa5c583e42d92c374cb91d98/LICENSE-MIT"
+        "https://raw.githubusercontent.com/behzade/gpui-libghostty/gpui-libghostty-v0.4.1/LICENSE"
       ],
-      "note": "Adapted in gpui-pre-apple: src/shaders.metal"
-    },
-    {
-      "name": "microsoft-terminal",
-      "kind": "crate",
-      "version": "1283c0f",
-      "license": "MIT",
-      "project": "https://github.com/microsoft/terminal",
-      "texts": [
-        "https://raw.githubusercontent.com/microsoft/terminal/1283c0f5b99a2961673249fa77c6b986efb5086c/LICENSE"
-      ],
-      "note": "Adapted in gpui-pre: src/platform.rs"
-    },
-    {
-      "name": "objc2-original",
-      "kind": "crate",
-      "version": "0.2",
-      "license": "MIT",
-      "project": "https://github.com/madsmtm/objc2",
-      "texts": [
-        "https://raw.githubusercontent.com/madsmtm/objc2/4fc083f1c6d6784577e38b0ee8dbd344481e2fd2/LICENSE.txt"
-      ],
-      "note": "First author of objc2 and block2. crates.txt has the current notice."
-    },
-    {
-      "name": "seahash",
-      "kind": "crate",
-      "version": "4.1.0",
-      "license": "MIT",
-      "project": "https://gitlab.redox-os.org/redox-os/seahash",
-      "texts": [
-        "https://gitlab.redox-os.org/redox-os/seahash/-/raw/74c02182146d1edd7c91a9e6eddefc7390682a70/LICENSE"
-      ],
-      "note": "cargo-about cannot read this GitLab server."
+      "note": "Our Ghostty build uses 7 of its patches, in ghostty/patches"
     }
   ]
 }

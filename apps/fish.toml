@@ -1,0 +1,4 @@
+name = "Fish"
+bundle_id = "local.userkey-app-shell.fish"
+command = "fish"
+path = ["/opt/homebrew/bin", "/usr/local/bin"] # Finder does not pass on your shell's PATH

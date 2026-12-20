@@ -3,17 +3,13 @@
 set -eu
 cd "$(dirname "$0")/.."
 out=${1:-licenses}
-cache="$HOME/Library/Caches/gpui-libghostty/zig-pkg" # what the Ghostty build compiles
+cache=build/ghostty-src/zig-pkg # what the Ghostty build compiles; `mise run ghostty_build` makes it
 part=$(mktemp)
-trap 'rm -f "$part"' EXIT
+credits=$(mktemp)
+trap 'rm -f "$part" "$credits"' EXIT
 
 rm -rf "$out/native"
 mkdir -p "$out/native"
-cargo about generate --locked --fail about.hbs -o "$part"
-tr -d '\r' <"$part" >"$out/crates.txt" # git stores LF
-textutil -convert txt -encoding UTF-8 -output "$out/rust-std.txt" \
-    "$(rustc --print sysroot)/share/doc/rust/COPYRIGHT-library.html"
-
 jq -r '.third_party[] | [.name, .zig_package // "-", .texts[]] | @tsv' licenses/native.json |
     while read -r name package urls; do
         for url in $urls; do
@@ -30,3 +26,17 @@ jq -r '.third_party[] | [.name, .zig_package // "-", .texts[]] | @tsv' licenses/
             [ "$url" = "$urls" ] || printf '\n\n'
         done >"$out/native/$name.txt"
     done
+
+section() {
+    printf '\n\n================================================================================\n%s\n\n' "$1"
+    cat "$2"
+}
+{
+    cat licenses/README.txt
+    section "userkey-app-shell" LICENSE
+    section "Color themes, from iTerm2-Color-Schemes" themes/LICENSE
+    for file in "$out"/native/*.txt; do
+        section "$(basename "$file" .txt)" "$file"
+    done
+} >"$credits"
+textutil -convert rtf -font Menlo -fontsize 10 -inputencoding UTF-8 -output "$out/Credits.rtf" "$credits"

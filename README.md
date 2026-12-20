@@ -7,8 +7,8 @@
 Run a terminal program as its own macOS app. Each app has its own name,
 Dock icon and theme. Typically, I would personally bind the app to a custom superkey/userkey shortcut key sequence. 
 
-[GPUI](https://gpui.rs) draws the window and [libghostty](https://ghostty.org) draws the
-terminal. You do not need Ghostty.app.
+A small AppKit app holds the window, and [libghostty](https://ghostty.org) draws the
+terminal. You do not need Ghostty.app. An app is about 6.5 MB.
 
 All apps use the same binary. A small TOML file sets the program to run and the name of
 the app.
@@ -18,19 +18,22 @@ the app.
 Install these first:
 
 - [mise](https://mise.jdx.dev)
-- the Xcode Command Line Tools
+- the Xcode Command Line Tools, which include Swift
 - htop (`brew install htop`)
 
 Then run:
 
 ```sh
 mise install
-mise exec -- cargo run --release -- bundle apps/htop.toml --install
+mise run bundle apps/htop.toml --install
 ```
 
 `mise install` gets the versions of Rust and Zig that this repo uses. `bundle` writes
 `dist/Htop AppShell.app`, and `--install` copies it to `~/Applications`. The first build
-takes a few minutes because it compiles libghostty.
+takes a few minutes because it compiles libghostty (`mise run ghostty_build`) and the
+Swift app (`mise run app_build`).
+
+`apps/fish.toml` makes a fish app with Ghostty's fish shell integration.
 
 ## Make another app
 
@@ -62,7 +65,8 @@ takes a few minutes because it compiles libghostty.
 | `wait_after_command` | If `true`, the window stays open after the program exits, until you press Return. Default `false` |
 | `[plist]` | Other `Info.plist` keys. They replace generated keys of the same name |
 
-To try a file without a bundle, use `run`:
+To try a file, use `run`. It builds the app in `target/run` and shows its messages in your
+terminal:
 
 ```sh
 mise exec -- cargo run --release -- run apps/htop.toml
@@ -73,7 +77,8 @@ shows the error. To keep the window open after each exit, set `wait_after_comman
 
 ## Themes
 
-All of Ghostty's themes are built in. This command lists them:
+All of Ghostty's themes are built in. The app applies all the colors of a theme, also the
+cursor and selection colors. This command lists the themes:
 
 ```sh
 mise exec -- cargo run --release -- themes
@@ -96,14 +101,21 @@ The app uses the first of these that is set:
 4. Ghostty's default colors
 
 To add a theme, put a Ghostty theme file in `~/.config/ghostty/themes/`. The app also takes
-fonts and other terminal settings from your Ghostty config.
+fonts and other terminal settings from your Ghostty config. If your config sets no font, the
+app uses Menlo. `custom-shader` has no effect in these apps.
 
 ## Share an app
 
-Each app contains the licenses of everything inside it, in `Contents/Resources/Licenses`. To
-see them, select **Licenses** in the app menu.
+Each app contains the licenses of everything inside it, in `Contents/Resources/Credits.rtf`.
+To see them, select **About** in the app menu.
 
-Before you share an app, check it:
+If an app never leaves your Mac, you can leave out the credits:
+
+```sh
+mise run bundle apps/htop.toml --personal
+```
+
+Do not share an app that you built with `--personal`. Before you share an app, check it:
 
 ```sh
 mise run bundle_check "dist/Htop AppShell.app"
@@ -113,15 +125,14 @@ Then make sure of these points:
 
 - `bundle` signs the app only for the Mac that built it. Other Macs block the app until you
   sign it with a Developer ID and notarize it.
-- The app contains its TOML file, so other people can read your `command`, `path` and `cwd`.
+- The `Info.plist` of the app contains your `command`, `path` and `cwd`, so other people can
+  read them.
 - You need the right to share your `icon`. If its license requires a notice, `bundle` does not
   add it for you.
 - The app does not contain the program that it runs. Other people must install that program.
 
 ## Limits
 
-- The app does not use the cursor and selection colors of a theme. `gpui-libghostty` accepts
-  only the background, the foreground and the 16 palette colors.
 - Each app has one window. It has no tabs or splits.
 
 ## Licenses
@@ -133,8 +144,13 @@ The files in `themes/ghostty` come from
 [iTerm2-Color-Schemes](https://github.com/mbadolato/iTerm2-Color-Schemes). Their license is
 in `themes/LICENSE`.
 
-`licenses` has the licenses of the other software in an app: the Rust crates, the Rust
-standard library, Ghostty, its native libraries and its fonts.
+`licenses` has the licenses of the other software in an app: Ghostty, its native libraries
+and the Nerd Font symbols. `mise run licenses` joins them into `licenses/Credits.rtf`, the
+file that goes into each app. The Rust code in this repo only builds the apps, so no Rust
+code is in an app.
+
+Our Ghostty build changes Ghostty with the patches in `ghostty/patches`. Their README
+says what each patch does.
 
 After you change a dependency, write these files again and check them:
 

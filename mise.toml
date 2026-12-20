@@ -1,6 +1,4 @@
 [tools]
-"aqua:EmbarkStudios/cargo-deny" = "0.22.3"
-"github:EmbarkStudios/cargo-about" = "0.9.3"
 jq = "1.8.2"
 rust = "1.100.0"
 zig = "0.17.0"
@@ -23,3 +21,13 @@ run = "scripts/bundle-check.sh"
 [tasks.ghostty_build]
 description = "Build libghostty for the app into build/ghostty"
 run = "scripts/ghostty-build.sh"
+
+[tasks.app_build]
+description = "Build the Swift app"
+depends = ["ghostty_build"]
+run = "swift build -c release --arch arm64"
+
+[tasks.bundle]
+description = "Build an app: mise run bundle <app.toml> [--install] [--personal]"
+depends = ["app_build"]
+run = "cargo run --release -- bundle"

@@ -93,7 +93,7 @@ Config and themes:
   - Otherwise, the app writes the theme text from the blob to `~/Library/Caches/<bundle_id>/themes/<name>` and passes that path.
 - `light:X,dark:Y` goes to Ghostty as `light:<path>,dark:<path>`. When the window appearance changes, the app calls `ghostty_surface_set_color_scheme`. Ghostty then applies the full theme, including the cursor and selection colors. This removes the first item in "Limits" in the README.
 - A theme change (picker preview or keep) writes the override again and calls `ghostty_surface_update_config` with a new finalized config.
-- Fish: when the command's program is `fish`, the override sets `shell-integration = fish`. Ghostty then sets `XDG_DATA_DIRS` for the child process, and this still works through the `/bin/sh` wrapper. Ghostty finds `Contents/Resources/ghostty` through its sentinel file `terminfo/78/xterm-ghostty` (see `src/os/resourcesdir.zig`).
+- Fish: when the command's program is `fish`, the override sets `shell-integration = fish`. Ghostty then sets `XDG_DATA_DIRS` for the child process, and this still works through the `/bin/sh` wrapper. Ghostty finds its resources through the sentinel file `Contents/Resources/terminfo/78/xterm-ghostty`, and then uses `Contents/Resources/ghostty` (see `src/os/resourcesdir.zig`).
 - The surface gets `command`, `working_directory`, `env_vars` (`PATH`) and `wait_after_command` through `ghostty_surface_config_s`. Set `GHOSTTY_QUIET_LOGIN` in `env_vars`.
 
 ## 3. Rust becomes the bundler only
@@ -108,7 +108,7 @@ The CLI: `bundle <app.toml> [--install] [--personal]`, `run <app.toml>`, `themes
   - `Contents/MacOS/<name>` is a copy of the Swift product (default `.build/arm64-apple-macosx/release/AppShell`). It is not a copy of `current_exe()`. If the product is missing, the bundler stops with the message "run `mise run app_build`".
   - `Info.plist` with the `UserkeyAppShell` dictionary. `[plist]` cannot set this key, as it already cannot set `CFBundleIdentifier`.
   - `Resources/themes.deflate`: a JSON object of name to text, compressed as raw DEFLATE.
-  - `Resources/ghostty/terminfo/78/xterm-ghostty` and `Resources/ghostty/shell-integration/fish/**`. These are the only resources that we copy from `build/ghostty/share`.
+  - `Resources/terminfo/78/xterm-ghostty` and `Resources/ghostty/shell-integration/fish/**`. These are the only resources that we copy from `build/ghostty/share`.
   - `Resources/Credits.rtf`, a copy of `licenses/Credits.rtf` (see step 4). It replaces the `Resources/Licenses` folder.
   - `AppIcon.icns`, as now. Stop copying `app.toml` into the bundle.
 - `--personal` is for an app that never leaves this Mac. The license conditions of the third-party code apply only when the app goes to another person, so the bundler leaves out `Credits.rtf`. It sets `Personal = true` in the `UserkeyAppShell` dictionary, and the About panel then shows no credits.
@@ -149,7 +149,8 @@ Update these parts:
 Test windows never open on the developer's monitors. They open on a DeskPad virtual display (`brew install --cask deskpad`):
 
 - Start DeskPad hidden with `open -g -j -a DeskPad`. Quit it when the checks are done.
-- Start each test app with `APPSHELL_SCREEN=<DeskPad display name>` and `open -g`, so that it does not take focus.
+- Set the DeskPad display to 1920 × 1080 at scale 2, as the developer's monitor, with `CGConfigureDisplayWithDisplayMode` and `.forSession`. At scale 1 the RAM numbers are too low to compare.
+- Start each test app with `open -g -n --env "APPSHELL_SCREEN=DeskPad Display"`. With `APPSHELL_SCREEN` set, the app is an accessory app and does not take focus.
 - See the window with `screencapture -x -D <display number>`.
 - Measure RAM with `footprint -p <pid>`. The real GPU draws the DeskPad display, so these numbers compare with the baseline.
 

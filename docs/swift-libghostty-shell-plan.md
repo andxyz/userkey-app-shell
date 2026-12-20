@@ -75,7 +75,7 @@ Files in `Sources/AppShell/`:
 
 | File | Job |
 |---|---|
-| `main.swift` | Starts `NSApplication`. Sets up the menus: the app menu (About, Hide, Quit), View > Switch Theme… (⇧⌘T) and Window > Close. Uses the same key bindings as `src/shell.rs`. About calls `orderFrontStandardAboutPanel`, which shows `Resources/Credits.rtf` with no code of ours. |
+| `main.swift` | Starts `NSApplication`. Sets up the menus: the app menu (About, Hide, Quit), View > Switch Theme… (⇧⌘T) and Window > Close. Uses the same key bindings as `src/shell.rs`. About calls `orderFrontStandardAboutPanel`, which shows `Resources/Credits.rtf` with no code of ours. When `APPSHELL_SCREEN` is set, the window opens on the `NSScreen` with that `localizedName`. Tests use it to put the window on the DeskPad display. |
 | `Ghostty.swift` | Owns `ghostty_app_t` and `ghostty_config_t`. Runtime callbacks: `wakeup` calls `ghostty_app_tick` on the main queue, `action`, clipboard read/write through `NSPasteboard` (plain text, as the crate does), and `close_surface`, which quits the app. |
 | `TerminalView.swift` | An `NSView` that holds one `ghostty_surface_t`. Handles keys (`ghostty_surface_key` and `NSTextInputClient` for IME), mouse buttons, mouse position and scroll, focus, size and backing scale. Use `shim/ghostty_surface.m` in the crate (500 lines) as the list of calls that the app must make. Use Ghostty's `macos/Sources/Ghostty/SurfaceView_AppKit.swift` for the key and IME details. |
 | `AppConfig.swift` | Reads the `UserkeyAppShell` dictionary from `Bundle.main.infoDictionary`: the command line, cwd, the `PATH` entries, width, height, `wait_after_command`, theme and bundle ID. The app parses no TOML. |
@@ -145,6 +145,13 @@ Update these parts:
 - "Licenses": `licenses/Credits.rtf` is the file that goes into each app. `mise run licenses` writes it again.
 
 ## Verification
+
+Test windows never open on the developer's monitors. They open on a DeskPad virtual display (`brew install --cask deskpad`):
+
+- Start DeskPad hidden with `open -g -j -a DeskPad`. Quit it when the checks are done.
+- Start each test app with `APPSHELL_SCREEN=<DeskPad display name>` and `open -g`, so that it does not take focus.
+- See the window with `screencapture -x -D <display number>`.
+- Measure RAM with `footprint -p <pid>`. The real GPU draws the DeskPad display, so these numbers compare with the baseline.
 
 1. `mise run ghostty_build`. The archive exists, and `nm` finds 0 glslang or spirv symbols.
 2. `mise run app_build`, then `cargo test` for the bundler tests:

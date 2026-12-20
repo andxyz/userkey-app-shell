@@ -62,8 +62,8 @@ the bytes from `CGImage.dataProvider` instead.
 - Show what the app does. Do not use the logo, colors or name of a company. For example, the
   spotify-art icon shows a record and an album sleeve, not the Spotify logo.
 - You can use the logo of an open-source project when its license lets you, as the fish icon
-  does. Write the source and the author in `licenses/README.txt`, so that `Credits.rtf` gives
-  them.
+  does. Add it to `licenses/native.json` with its license text, or with a `notice` that gives
+  its source, so that `Credits.rtf` lists it.
 - If the license of the art requires a notice, `bundle` does not add it for you.
 
 To draw an SVG, load it with `NSImage(contentsOfFile:)`. Draw it into the icon context through

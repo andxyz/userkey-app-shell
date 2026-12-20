@@ -120,11 +120,7 @@ The CLI: `bundle <app.toml> [--install] [--personal]`, `run <app.toml>`, `themes
 
 - `licenses/native.json`: remove glslang, spirv-cross and jetbrains-mono. Add gpui-libghostty (the patches). Find out what the archive really links with `nm`. For example, check whether FreeType is still linked when the font backend is CoreText.
 - `scripts/licenses.sh`: stop writing `crates.txt` and `rust-std.txt` (1.67 MB together), because no Rust ships in the app.
-- `scripts/licenses.sh` also writes `licenses/Credits.rtf`. It joins these parts into one text and converts it with `textutil -convert rtf`:
-  - The text of `licenses/README.txt`, with the FreeType credit and the MPL-2.0 source links.
-  - `LICENSE` (this app).
-  - `themes/LICENSE`.
-  - Each file in `licenses/native/`, under a heading with its name.
+- `scripts/licenses.sh` also writes `licenses/Credits.rtf` with `textutil -convert rtf`. It has no introduction: first a bullet list of each part with its license, then each license text under a heading. The parts are `LICENSE` (this app), `themes/LICENSE` and each entry of `licenses/native.json`. A `notice` in `native.json` adds a line that a license requires, such as the FreeType credit or the z2d source link.
   The remaining license text is about 150 KB. Commit `Credits.rtf`, so that a bundle needs no network.
 - `scripts/bundle-check.sh`:
   - Replace the `Licenses` folder check: `Contents/Resources/Credits.rtf` must be the same as `licenses/Credits.rtf`.

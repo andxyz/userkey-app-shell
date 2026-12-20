@@ -14,7 +14,7 @@ if [ "$built" != "$noted" ]; then
 fi
 
 scripts/licenses.sh "$new"
-cp licenses/README.txt licenses/native.json "$new"
+cp licenses/native.json "$new"
 diff -rq -x .DS_Store licenses "$new" || {
     echo "error: licenses/ is out of date; run: mise run licenses" >&2
     exit 1

@@ -23,7 +23,8 @@
         "https://raw.githubusercontent.com/freetype/freetype/VER-2-13-2/src/pcf/README"
       ],
       "zig_package": "N-V-__8AAKLKpwC4H27Ps_0iL3bPkQb-z6ZVSrB-x_3EEkub/docs/FTL.TXT",
-      "note": "FreeType offers the FTL or GPL-2.0. We use the FTL. The BDF and PCF drivers have their own MIT notices."
+      "note": "FreeType offers the FTL or GPL-2.0. We use the FTL. The BDF and PCF drivers have their own MIT notices.",
+      "notice": "Portions of this software are copyright (c) 2023 The FreeType Project (www.freetype.org). All rights reserved."
     },
     {
       "name": "libpng",
@@ -164,7 +165,8 @@
         "https://raw.githubusercontent.com/vancluever/z2d/40af3e84a4e15a9f31d126b3f281f23ce6a3dae5/COPYING"
       ],
       "zig_package": "z2d-0.13.0-j5P_HgsRFABzZDH54gI35P0OSrg7HFyJwS2bXX5uBdU4/LICENSE",
-      "note": "Source: https://github.com/vancluever/z2d/tree/40af3e84a4e15a9f31d126b3f281f23ce6a3dae5"
+      "note": "Source: https://github.com/vancluever/z2d/tree/40af3e84a4e15a9f31d126b3f281f23ce6a3dae5",
+      "notice": "Source: https://github.com/vancluever/z2d/tree/40af3e84a4e15a9f31d126b3f281f23ce6a3dae5"
     },
     {
       "name": "zf",
@@ -288,6 +290,13 @@
         "https://raw.githubusercontent.com/behzade/gpui-libghostty/gpui-libghostty-v0.4.1/LICENSE"
       ],
       "note": "Our Ghostty build uses 7 of its patches, in ghostty/patches"
+    },
+    {
+      "name": "fish-logo",
+      "kind": "art",
+      "texts": [],
+      "notice": "Source: https://github.com/fish-shell/fish-shell/issues/5280#issuecomment-2661455975",
+      "note": "The icon of the fish app. The source states no license."
     }
   ]
 }

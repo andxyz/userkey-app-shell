@@ -137,8 +137,9 @@ Then make sure of these points:
 
 ## Licenses
 
-userkey-app-shell uses the MIT license. The text is in `LICENSE`. This also covers the icon
-`apps/htop.png`, which was made for this repo.
+userkey-app-shell uses the MIT license. The text is in `LICENSE`. This also covers the icons
+`apps/htop.png` and `apps/spotify-art.png`, which were made for this repo. `apps/fish.png` uses
+the fish logo of the fish-shell project. `licenses/README.txt` gives its source.
 
 The files in `themes/ghostty` come from
 [iTerm2-Color-Schemes](https://github.com/mbadolato/iTerm2-Color-Schemes). Their license is

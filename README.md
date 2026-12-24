@@ -1,6 +1,8 @@
 # userkey-app-shell
 
-![A terminal builds Htop AppShell from a TOML file and opens it. htop starts in its own window.](docs/demo.webp)
+![Htop AppShell: htop runs in its own macOS window.](docs/demo.jpg)
+
+![A terminal builds Htop AppShell from a TOML file and opens it. htop starts in its own window. The build is sped up 40 times.](docs/demo.webp)
 
 ## Summary
 
